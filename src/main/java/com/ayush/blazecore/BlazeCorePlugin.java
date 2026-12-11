@@ -10,16 +10,21 @@ import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
 import com.ayush.blazecore.duels.DuelManager;
 import com.ayush.blazecore.enderchest.EnderChestManager;
+import com.ayush.blazecore.items.SellwandCommandCompleter;
 import com.ayush.blazecore.items.SpecialWeaponsAndSellwand;
 import com.ayush.blazecore.lands.*;
+import com.ayush.blazecore.listeners.PlayerSessionListener;
 import com.ayush.blazecore.placeholder.BlazePlaceholders;
 import com.ayush.blazecore.quests.QuestCommand;
 import com.ayush.blazecore.quests.QuestGui;
 import com.ayush.blazecore.quests.QuestListener;
 import com.ayush.blazecore.quests.QuestManager;
 import com.ayush.blazecore.rewards.RewardsManager;
+import com.ayush.blazecore.shop.ExpiringToolListener;
 import com.ayush.blazecore.shop.ShardShopGui;
+import com.ayush.blazecore.spawners.VirtualSpawnerGui;
 import com.ayush.blazecore.spawners.VirtualSpawnerManager;
+import com.ayush.blazecore.stats.LeaderboardManager;
 import com.ayush.blazecore.stats.StatsModule;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.command.CommandExecutor;
@@ -46,6 +51,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private ShardShopGui shardShopGui;
     private RewardsManager rewardsManager;
     private StatsModule statsModule;
+    private LeaderboardManager leaderboardManager;
     private DuelManager duelManager;
     private SpecialWeaponsAndSellwand specialWeaponsAndSellwand;
     private LandsManager landsManager;
@@ -70,27 +76,37 @@ public final class BlazeCorePlugin extends JavaPlugin {
             this.shardShopGui = new ShardShopGui(this, configManager, playerDataManager, virtualSpawnerManager);
             this.rewardsManager = new RewardsManager(this, configManager, playerDataManager);
             this.statsModule = new StatsModule(this, configManager, playerDataManager, virtualSpawnerManager);
+            this.leaderboardManager = new LeaderboardManager(configManager, playerDataManager);
             this.duelManager = new DuelManager(this, configManager);
             this.specialWeaponsAndSellwand = new SpecialWeaponsAndSellwand(this, configManager);
             this.landsManager = new LandsManager(this, configManager);
             new LandsUpkeepTask(this, configManager, landsManager);
 
+            LandsRentSellSubareaExtension landsExt = new LandsRentSellSubareaExtension(this, configManager, landsManager);
             QuestGui questGui = new QuestGui(this, questManager, playerDataManager);
             CoinflipGui coinflipGui = new CoinflipGui(this, coinflipManager);
+            VirtualSpawnerGui spawnerGui = new VirtualSpawnerGui(this, playerDataManager, virtualSpawnerManager);
             LandsGui landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
+            LandsSubareaGui subareaGui = new LandsSubareaGui(configManager, landsManager);
+            LandsBankRentSellGui bankGui = new LandsBankRentSellGui(this, configManager, landsManager, landsExt);
 
             registerSafeListener(questGui);
             registerSafeListener(new QuestListener(questManager));
             registerSafeListener(coinflipGui);
             registerSafeListener(enderChestManager);
             registerSafeListener(afkZoneManager);
+            registerSafeListener(spawnerGui);
             registerSafeListener(shardShopGui);
+            registerSafeListener(new ExpiringToolListener(this));
             registerSafeListener(rewardsManager);
             registerSafeListener(statsModule);
             registerSafeListener(duelManager);
             registerSafeListener(specialWeaponsAndSellwand);
             registerSafeListener(landsGui);
+            registerSafeListener(subareaGui);
+            registerSafeListener(bankGui);
             registerSafeListener(new LandsListener(this, configManager, landsManager));
+            registerSafeListener(new PlayerSessionListener(this));
 
             BlazeCoreCommand adminCmd = new BlazeCoreCommand(this, configManager, this::reloadAllSystems);
             registerSafeCommand("blazecore", adminCmd, adminCmd);
@@ -118,9 +134,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
             registerSafeCommand("playtimerewards", rewardsManager.playtimeRewardsCommand(), null);
 
             registerSafeCommand("stats", statsModule.statsCommand(), null);
-            registerSafeCommand("level", statsModule.levelCommand(), null);
-            registerSafeCommand("playtime", statsModule.playtimeCommand(), null);
-            registerSafeCommand("killstreak", statsModule.killstreakCommand(), null);
+            registerSafeCommand("level", leaderboardManager.levelLeaderboardCommand(), null);
+            registerSafeCommand("playtime", leaderboardManager.playtimeLeaderboardCommand(), null);
+            registerSafeCommand("killstreak", leaderboardManager.killstreakLeaderboardCommand(), null);
             registerSafeCommand("settings", statsModule.settingsCommand(), null);
             registerSafeCommand("store", statsModule.infoCommand("store"), null);
             registerSafeCommand("youtube", statsModule.infoCommand("youtube"), null);
@@ -129,8 +145,8 @@ public final class BlazeCorePlugin extends JavaPlugin {
             registerSafeCommand("announcement", statsModule.announcementCommand(), null);
 
             registerSafeCommand("duel", duelManager, null);
-            registerSafeCommand("specialweapons", specialWeaponsAndSellwand.specialWeaponsCommand(), null);
-            registerSafeCommand("sellwand", specialWeaponsAndSellwand.sellwandCommand(), null);
+            registerSafeCommand("specialweapons", specialWeaponsAndSellwand.specialWeaponsCommand(), new SellwandCommandCompleter(false));
+            registerSafeCommand("sellwand", specialWeaponsAndSellwand.sellwandCommand(), new SellwandCommandCompleter(true));
 
             LandsCommand landsCmd = new LandsCommand(this, configManager, landsManager, landsGui);
             registerSafeCommand("lands", landsCmd, landsCmd);
@@ -250,5 +266,4 @@ public final class BlazeCorePlugin extends JavaPlugin {
     public boolean isPvpManagerEnabled() {
         return pvpManagerEnabled;
     }
-    }
-    
+}
