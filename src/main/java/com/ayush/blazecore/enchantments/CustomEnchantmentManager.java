@@ -462,11 +462,6 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             return;
         }
 
-        @EventHandler
-        public void onPlayerQuit(PlayerQuitEvent event) {
-            riptideRuns.remove(event.getPlayer().getUniqueId());
-            gliderActive.remove(event.getPlayer().getUniqueId());
-        }
         if (event.getFrom().getX() == event.getTo().getX()
                 && event.getFrom().getY() == event.getTo().getY()
                 && event.getFrom().getZ() == event.getTo().getZ()) {
@@ -501,6 +496,12 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             run.hitPlayers().add(target.getUniqueId());
             target.damage(6.0, player);
         }
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        riptideRuns.remove(event.getPlayer().getUniqueId());
+        gliderActive.remove(event.getPlayer().getUniqueId());
     }
 
     private void startPassiveEffects() {
