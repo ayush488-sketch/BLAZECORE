@@ -79,6 +79,21 @@ combat:
   combat-duration-seconds: 10
   shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
 
+item-stacking:
+  enabled: true
+
+custom-enchantments:
+  enabled: true
+  loot:
+    enabled: true
+  loot-chances:
+    PHOTOSYNTHESIS: 0.06
+    POWER_OF_STRENGTH: 0.05
+    HASTEFUL: 1.2
+    THORNS_PLUS: 0.321
+    FLYING_BLADE: 0.02
+  flying-blade-active-seconds: 3
+
 # ------------------------------------------------------------------------------
 # MODULE 3: BIGGER ENDER CHESTS
 # ------------------------------------------------------------------------------

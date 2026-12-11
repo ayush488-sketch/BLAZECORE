@@ -8,6 +8,8 @@ import com.ayush.blazecore.coinflip.CoinflipManager;
 import com.ayush.blazecore.commands.KillCommand;
 import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
+import com.ayush.blazecore.enchantments.CustomEnchantmentManager;
+import com.ayush.blazecore.items.ItemStackMergeListener;
 import com.ayush.blazecore.lands.LandsCommand;
 import com.ayush.blazecore.lands.LandsGui;
 import com.ayush.blazecore.lands.LandsListener;
@@ -56,6 +58,11 @@ public final class BlazeCorePlugin extends JavaPlugin {
         KillCommand killCommand = new KillCommand(this, configManager);
         getServer().getPluginManager().registerEvents(killCommand, this);
         registerCommand("kill", killCommand, null);
+
+        CustomEnchantmentManager customEnchantmentManager = new CustomEnchantmentManager(this, configManager);
+        getServer().getPluginManager().registerEvents(customEnchantmentManager, this);
+        registerCommand("customenchantment", customEnchantmentManager, customEnchantmentManager);
+        getServer().getPluginManager().registerEvents(new ItemStackMergeListener(this), this);
 
         this.virtualSpawnerManager = new VirtualSpawnerManager(this, configManager);
         ShardShopGui shardShopGui = new ShardShopGui(this, configManager, playerDataManager, virtualSpawnerManager);

@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.2.0'
+version: '1.3.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
@@ -34,6 +34,12 @@ commands:
     description: Open a confirmation menu to kill yourself
     usage: /kill
     permission: blazecore.kill
+
+  customenchantment:
+    description: Give custom enchantment books (operators only)
+    usage: /customenchantment give <player> <type> <amount>
+    aliases: [customenchant]
+    permission: blazecore.customenchantment
 
   afkzone:
     description: Manage AFK zones and wand
@@ -151,6 +157,8 @@ permissions:
     default: op
   blazecore.kill:
     default: true
+  blazecore.customenchantment:
+    default: op
   blazecore.afkzone.admin:
     default: op
   blazecore.shardshop:

@@ -47,6 +47,37 @@ kill:
 combat:
   shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
 
+custom-enchantments:
+  usage: "%prefix%&eUsage: /customenchantment give <player> <type> <amount>"
+  invalid-type: "%prefix%&cUnknown custom enchantment type."
+  invalid-amount: "%prefix%&cAmount must be between 1 and 4096."
+  received: "%prefix%&aYou received &e%amount%x %enchantment%&a."
+  given: "%prefix%&aGave &e%amount%x %enchantment% &ato &f%player%&a."
+  insufficient-levels: "%prefix%&cYou need &e%levels% &clevel to apply this enchantment."
+  applied: "%prefix%&aApplied &d%enchantment% &ato your item."
+  book-lore: "&7%description%"
+  photosynthesis:
+    name: "&a&lPHOTOSYNTHESIS"
+    description: "&7Repairs worn enchanted armor by 1 durability each second in sunlight."
+  power-of-strength:
+    name: "&c&lTHE POWER OF STRENGTH"
+    description: "&7Grants Strength I while wearing enchanted boots."
+  replanter:
+    name: "&2&lTHE REPLANTER"
+    description: "&7Automatically replants mature crops mined with an enchanted hoe."
+  glider:
+    name: "&b&lGLIDER"
+    description: "&7Lets you glide while wearing an enchanted chestplate."
+  hasteful:
+    name: "&e&lHASTEFUL"
+    description: "&7Grants Haste I while an enchanted pickaxe is in your inventory."
+  thorns-plus:
+    name: "&5&lTHORNS+"
+    description: "&7Retaliates against attackers without damaging your armor."
+  flying-blade:
+    name: "&3&lFLYING BLADE"
+    description: "&7Riptide hits nearby unarmored players for 3 hearts."
+
 # AFK Zone & Daily Shards
 afk:
   entered: "%prefix%&aYou entered an AFK Zone! Earning &b%shards% Shards &aevery &e%seconds%s&a."
