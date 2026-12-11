@@ -1,0 +1,358 @@
+package com.ayush.blazecore.data;
+
+import com.ayush.blazecore.BlazeCorePlugin;
+import org.bukkit.Bukkit;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+
+public final class PlayerDataManager {
+
+    private final BlazeCorePlugin plugin;
+    private final File dataFile;
+    private final FileConfiguration dataConfig;
+
+    private final Map<UUID, Long> shards = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> playtimeSeconds = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> kills = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> deaths = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> killstreak = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> bestKillstreak = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastDailyShardClaim = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastDailyRewardClaim = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> dailyStreak = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastMedelClaim = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<String>> completedQuests = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<Integer>> claimedPlaytimeTiers = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, Boolean>> playerSettings = new ConcurrentHashMap<>();
+    private final Map<String, UUID> firstDragonEggClaimers = new ConcurrentHashMap<>();
+
+    public PlayerDataManager(BlazeCorePlugin plugin) {
+        this.plugin = plugin;
+        this.dataFile = new File(plugin.getDataFolder(), "playerdata.yml");
+        if (!this.dataFile.exists()) {
+            File parent = this.dataFile.getParentFile();
+            if (parent != null && !parent.exists()) {
+                parent.mkdirs();
+            }
+            try {
+                this.dataFile.createNewFile();
+            } catch (IOException ex) {
+                plugin.getLogger().log(Level.SEVERE, "Could not create playerdata.yml", ex);
+            }
+        }
+        this.dataConfig = YamlConfiguration.loadConfiguration(this.dataFile);
+        loadAll();
+    }
+
+    public void loadAll() {
+        ConfigurationSection eggSec = dataConfig.getConfigurationSection("challenge-first-eggs");
+        if (eggSec != null) {
+            for (String key : eggSec.getKeys(false)) {
+                String uuidStr = eggSec.getString(key);
+                if (uuidStr != null) {
+                    try {
+                        firstDragonEggClaimers.put(key.toUpperCase(Locale.ROOT), UUID.fromString(uuidStr));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+            }
+        }
+
+        ConfigurationSection playersSec = dataConfig.getConfigurationSection("players");
+        if (playersSec == null) {
+            return;
+        }
+
+        for (String uuidStr : playersSec.getKeys(false)) {
+            UUID uuid;
+            try {
+                uuid = UUID.fromString(uuidStr);
+            } catch (IllegalArgumentException ex) {
+                continue;
+            }
+            ConfigurationSection pSec = playersSec.getConfigurationSection(uuidStr);
+            if (pSec == null) {
+                continue;
+            }
+
+            shards.put(uuid, pSec.getLong("shards", 0L));
+            playtimeSeconds.put(uuid, pSec.getLong("playtime-seconds", 0L));
+            kills.put(uuid, pSec.getInt("kills", 0));
+            deaths.put(uuid, pSec.getInt("deaths", 0));
+            killstreak.put(uuid, pSec.getInt("killstreak", 0));
+            bestKillstreak.put(uuid, pSec.getInt("best-killstreak", 0));
+            lastDailyShardClaim.put(uuid, pSec.getLong("last-daily-shard", 0L));
+            lastDailyRewardClaim.put(uuid, pSec.getLong("last-daily-reward", 0L));
+            dailyStreak.put(uuid, pSec.getInt("daily-streak", 0));
+            lastMedelClaim.put(uuid, pSec.getLong("last-medel", 0L));
+
+            Set<String> qSet = ConcurrentHashMap.newKeySet();
+            qSet.addAll(pSec.getStringList("completed-quests"));
+            completedQuests.put(uuid, qSet);
+
+            Set<Integer> tierSet = ConcurrentHashMap.newKeySet();
+            for (Integer t : pSec.getIntegerList("claimed-playtime-tiers")) {
+                if (t != null) {
+                    tierSet.add(t);
+                }
+            }
+            claimedPlaytimeTiers.put(uuid, tierSet);
+
+            Map<String, Boolean> settingsMap = new ConcurrentHashMap<>();
+            ConfigurationSection sSec = pSec.getConfigurationSection("settings");
+            if (sSec != null) {
+                for (String sKey : sSec.getKeys(false)) {
+                    settingsMap.put(sKey, sSec.getBoolean(sKey, true));
+                }
+            }
+            playerSettings.put(uuid, settingsMap);
+        }
+    }
+
+    public void saveAll() {
+        if (dataConfig == null || dataFile == null) {
+            return;
+        }
+        for (Map.Entry<String, UUID> entry : firstDragonEggClaimers.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                dataConfig.set("challenge-first-eggs." + entry.getKey(), entry.getValue().toString());
+            }
+        }
+
+        Set<UUID> allUuids = new HashSet<>();
+        allUuids.addAll(shards.keySet());
+        allUuids.addAll(playtimeSeconds.keySet());
+        allUuids.addAll(kills.keySet());
+        allUuids.addAll(deaths.keySet());
+        allUuids.addAll(playerSettings.keySet());
+
+        for (UUID uuid : allUuids) {
+            if (uuid == null) {
+                continue;
+            }
+            String base = "players." + uuid;
+            dataConfig.set(base + ".shards", getShards(uuid));
+            dataConfig.set(base + ".playtime-seconds", getPlaytimeSeconds(uuid));
+            dataConfig.set(base + ".kills", getKills(uuid));
+            dataConfig.set(base + ".deaths", getDeaths(uuid));
+            dataConfig.set(base + ".killstreak", getKillstreak(uuid));
+            dataConfig.set(base + ".best-killstreak", getBestKillstreak(uuid));
+            dataConfig.set(base + ".last-daily-shard", lastDailyShardClaim.getOrDefault(uuid, 0L));
+            dataConfig.set(base + ".last-daily-reward", lastDailyRewardClaim.getOrDefault(uuid, 0L));
+            dataConfig.set(base + ".daily-streak", dailyStreak.getOrDefault(uuid, 0));
+            dataConfig.set(base + ".last-medel", lastMedelClaim.getOrDefault(uuid, 0L));
+            dataConfig.set(base + ".completed-quests", new ArrayList<>(getCompletedQuests(uuid)));
+            dataConfig.set(base + ".claimed-playtime-tiers", new ArrayList<>(getClaimedPlaytimeTiers(uuid)));
+
+            Map<String, Boolean> sMap = playerSettings.get(uuid);
+            if (sMap != null) {
+                for (Map.Entry<String, Boolean> sEntry : sMap.entrySet()) {
+                    dataConfig.set(base + ".settings." + sEntry.getKey(), sEntry.getValue());
+                }
+            }
+        }
+
+        try {
+            dataConfig.save(dataFile);
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Could not save playerdata.yml", ex);
+        }
+    }
+
+    public long getShards(UUID uuid) {
+        return uuid == null ? 0L : shards.getOrDefault(uuid, 0L);
+    }
+
+    public void addShards(UUID uuid, long amount) {
+        if (uuid == null || amount <= 0) {
+            return;
+        }
+        shards.put(uuid, getShards(uuid) + amount);
+    }
+
+    public boolean removeShards(UUID uuid, long amount) {
+        if (uuid == null || amount <= 0) {
+            return false;
+        }
+        long current = getShards(uuid);
+        if (current < amount) {
+            return false;
+        }
+        shards.put(uuid, current - amount);
+        return true;
+    }
+
+    public long getPlaytimeSeconds(UUID uuid) {
+        return uuid == null ? 0L : playtimeSeconds.getOrDefault(uuid, 0L);
+    }
+
+    public void addPlaytimeSeconds(UUID uuid, long seconds) {
+        if (uuid == null || seconds <= 0) {
+            return;
+        }
+        playtimeSeconds.put(uuid, getPlaytimeSeconds(uuid) + seconds);
+    }
+
+    public int getLevel(UUID uuid) {
+        double hours = getPlaytimeSeconds(uuid) / 3600.0;
+        int maxLevel = Math.max(1, plugin.getConfig().getInt("levels.max-level", 200));
+        double hoursPerLevel = Math.max(0.1, plugin.getConfig().getDouble("levels.hours-per-level", 2.5));
+        int calculated = (int) Math.floor(hours / hoursPerLevel) + 1;
+        return Math.min(maxLevel, Math.max(1, calculated));
+    }
+
+    public int getKills(UUID uuid) {
+        return uuid == null ? 0 : kills.getOrDefault(uuid, 0);
+    }
+
+    public int getDeaths(UUID uuid) {
+        return uuid == null ? 0 : deaths.getOrDefault(uuid, 0);
+    }
+
+    public int getKillstreak(UUID uuid) {
+        return uuid == null ? 0 : killstreak.getOrDefault(uuid, 0);
+    }
+
+    public int getBestKillstreak(UUID uuid) {
+        return uuid == null ? 0 : bestKillstreak.getOrDefault(uuid, 0);
+    }
+
+    public void recordKill(UUID killerId, UUID victimId) {
+        if (killerId != null) {
+            int newKills = getKills(killerId) + 1;
+            int newStreak = getKillstreak(killerId) + 1;
+            kills.put(killerId, newKills);
+            killstreak.put(killerId, newStreak);
+            if (newStreak > getBestKillstreak(killerId)) {
+                bestKillstreak.put(killerId, newStreak);
+            }
+        }
+        if (victimId != null) {
+            deaths.put(victimId, getDeaths(victimId) + 1);
+            if (plugin.getConfig().getBoolean("killstreak.reset-on-death", true)) {
+                killstreak.put(victimId, 0);
+            }
+        }
+    }
+
+    public long getLastDailyShardClaim(UUID uuid) {
+        return uuid == null ? 0L : lastDailyShardClaim.getOrDefault(uuid, 0L);
+    }
+
+    public void setLastDailyShardClaim(UUID uuid, long timestamp) {
+        if (uuid != null) {
+            lastDailyShardClaim.put(uuid, timestamp);
+        }
+    }
+
+    public long getLastDailyRewardClaim(UUID uuid) {
+        return uuid == null ? 0L : lastDailyRewardClaim.getOrDefault(uuid, 0L);
+    }
+
+    public void setLastDailyRewardClaim(UUID uuid, long timestamp) {
+        if (uuid != null) {
+            lastDailyRewardClaim.put(uuid, timestamp);
+        }
+    }
+
+    public int getDailyStreak(UUID uuid) {
+        return uuid == null ? 0 : dailyStreak.getOrDefault(uuid, 0);
+    }
+
+    public void incrementDailyStreak(UUID uuid) {
+        if (uuid != null) {
+            dailyStreak.put(uuid, getDailyStreak(uuid) + 1);
+        }
+    }
+
+    public long getLastMedelClaim(UUID uuid) {
+        return uuid == null ? 0L : lastMedelClaim.getOrDefault(uuid, 0L);
+    }
+
+    public void setLastMedelClaim(UUID uuid, long timestamp) {
+        if (uuid != null) {
+            lastMedelClaim.put(uuid, timestamp);
+        }
+    }
+
+    public Set<String> getCompletedQuests(UUID uuid) {
+        if (uuid == null) {
+            return Collections.emptySet();
+        }
+        return completedQuests.computeIfAbsent(uuid, k -> ConcurrentHashMap.newKeySet());
+    }
+
+    public boolean hasCompletedQuest(UUID uuid, String questId) {
+        if (uuid == null || questId == null) {
+            return false;
+        }
+        return getCompletedQuests(uuid).contains(questId);
+    }
+
+    public void markQuestCompleted(UUID uuid, String questId) {
+        if (uuid != null && questId != null && !questId.isBlank()) {
+            getCompletedQuests(uuid).add(questId);
+        }
+    }
+
+    public UUID getFirstDragonEggClaimer(String questId) {
+        if (questId == null) {
+            return null;
+        }
+        return firstDragonEggClaimers.get(questId.toUpperCase(Locale.ROOT));
+    }
+
+    public boolean claimFirstDragonEgg(String questId, UUID playerUuid) {
+        if (questId == null || playerUuid == null) {
+            return false;
+        }
+        String key = questId.toUpperCase(Locale.ROOT);
+        return firstDragonEggClaimers.putIfAbsent(key, playerUuid) == null;
+    }
+
+    public Set<Integer> getClaimedPlaytimeTiers(UUID uuid) {
+        if (uuid == null) {
+            return Collections.emptySet();
+        }
+        return claimedPlaytimeTiers.computeIfAbsent(uuid, k -> ConcurrentHashMap.newKeySet());
+    }
+
+    public boolean getSetting(UUID uuid, String key, boolean defaultValue) {
+        if (uuid == null || key == null) {
+            return defaultValue;
+        }
+        Map<String, Boolean> map = playerSettings.get(uuid);
+        if (map == null || !map.containsKey(key)) {
+            return defaultValue;
+        }
+        return map.get(key);
+    }
+
+    public void setSetting(UUID uuid, String key, boolean value) {
+        if (uuid == null || key == null) {
+            return;
+        }
+        playerSettings.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()).put(key, value);
+    }
+
+    public String getPlayerName(UUID uuid) {
+        if (uuid == null) {
+            return "Unknown";
+        }
+        Player online = Bukkit.getPlayer(uuid);
+        if (online != null) {
+            return online.getName();
+        }
+        String offlineName = Bukkit.getOfflinePlayer(uuid).getName();
+        return offlineName != null ? offlineName : uuid.toString().substring(0, 8);
+    }
+  }
+  
