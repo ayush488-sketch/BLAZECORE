@@ -115,15 +115,23 @@ public final class LandsManager {
         }
 
         public boolean hasRoleFlag(UUID uuid, String flag) {
+            return hasRoleFlag(uuid, flag, false);
+        }
+
+        public boolean hasRoleFlag(UUID uuid, String flag, boolean defaultValue) {
             String role = getRoleOf(uuid);
             if ("OWNER".equals(role)) return true;
             Map<String, Boolean> flags = roleFlags.get(role);
-            if (flags == null) return false;
-            return flags.getOrDefault(flag.toLowerCase(Locale.ROOT), false);
+            if (flags == null) return defaultValue;
+            return flags.getOrDefault(flag.toLowerCase(Locale.ROOT), defaultValue);
         }
 
         public boolean getNaturalFlag(String flag) {
-            return naturalFlags.getOrDefault(flag.toLowerCase(Locale.ROOT), false);
+            return getNaturalFlag(flag, false);
+        }
+
+        public boolean getNaturalFlag(String flag, boolean defaultValue) {
+            return naturalFlags.getOrDefault(flag.toLowerCase(Locale.ROOT), defaultValue);
         }
     }
 
@@ -408,13 +416,11 @@ public final class LandsManager {
         for (NationData nd : nations.values()) {
             String nBase = "nations." + nd.getName().toLowerCase(Locale.ROOT);
             landsStore.set(nBase + ".name", nd.getName());
-            landsStore.set(nBase + ".leader", nd.getCapitalLandOwner() != null ? nd.getCapitalLandOwner().toString() : null);
+                        landsStore.set(nBase + ".leader", nd.getCapitalLandOwner() != null ? nd.getCapitalLandOwner().toString() : null);
             landsStore.set(nBase + ".lands", new ArrayList<>(nd.getMemberLands()));
             landsStore.set(nBase + ".allies", new ArrayList<>(nd.getAllies()));
             landsStore.set(nBase + ".enemies", new ArrayList<>(nd.getEnemies()));
         }
-        
-                            
 
         try {
             landsStore.save(landsFile);
@@ -483,3 +489,5 @@ public final class LandsManager {
         }
     }
 }
+
+   
