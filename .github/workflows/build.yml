@@ -27,10 +27,24 @@ jobs:
       - name: Compile JAR with Maven
         run: mvn -B clean package
 
+      - name: Generate resource pack
+        run: |
+          python tools/generate_resource_pack.py
+          mkdir -p target
+          cd resource-pack
+          zip -qr ../target/BLAZECORE-1.5.0-resource-pack.zip .
+
       - name: Upload Compiled JAR
         uses: actions/upload-artifact@v4
         with:
           name: BLAZECORE-1.21.11
           path: target/BLAZECORE-*.jar
+          if-no-files-found: error
+
+      - name: Upload custom resource pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: BLAZECORE-1.5.0-resource-pack
+          path: target/BLAZECORE-1.5.0-resource-pack.zip
           if-no-files-found: error
           

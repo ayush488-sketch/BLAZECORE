@@ -3,17 +3,16 @@ package com.ayush.blazecore.ores;
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
-import org.bukkit.GameMode;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -34,6 +33,7 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
@@ -347,8 +347,11 @@ public final class CustomOreManager implements Listener {
                 ? "&7Durable blue alloy gear."
                 : "&7Forged Formidi gear with enhanced durability.")));
         meta.getPersistentDataContainer().set(gearKey, PersistentDataType.STRING, id);
+        String tierId = tier.name().toLowerCase(Locale.ROOT);
+        meta.setItemModel(key(tierId + "_" + gear.slot()));
+        setArmorModel(meta, tierId, gear);
         applyGearBonuses(meta, gear, tier == Tier.URANIUM ? 1.0 : 2.0, 1.0,
-                tier.name().toLowerCase(Locale.ROOT));
+                tierId);
         meta.addEnchant(Enchantment.UNBREAKING, tier == Tier.URANIUM ? 1 : 2, true);
         if (tier == Tier.FORMIDI && gear.slot().equals("pickaxe")) {
             meta.addEnchant(Enchantment.EFFICIENCY, 1, true);
@@ -395,6 +398,8 @@ public final class CustomOreManager implements Listener {
                 return null;
             }
             Gear gear = gearFor(base.getType());
+            meta.setItemModel(key("platinum_" + gear.slot()));
+            setArmorModel(meta, "platinum", gear);
             applyGearBonuses(meta, gear, 1.0, 1.0, "platinum");
             meta.addEnchant(Enchantment.UNBREAKING,
                     meta.getEnchantLevel(Enchantment.UNBREAKING) + 1, true);
@@ -419,6 +424,23 @@ public final class CustomOreManager implements Listener {
             upgraded.addUnsafeEnchantment(entry.getKey(), level);
         }
         return upgraded;
+    }
+
+    private void setArmorModel(ItemMeta meta, String asset, Gear gear) {
+        EquipmentSlot slot = switch (gear.slot()) {
+            case "helmet" -> EquipmentSlot.HEAD;
+            case "chestplate" -> EquipmentSlot.CHEST;
+            case "leggings" -> EquipmentSlot.LEGS;
+            case "boots" -> EquipmentSlot.FEET;
+            default -> null;
+        };
+        if (slot == null) {
+            return;
+        }
+        EquippableComponent equippable = meta.getEquippable();
+        equippable.setSlot(slot);
+        equippable.setModel(key(asset));
+        meta.setEquippable(equippable);
     }
 
     private Gear gearFor(Material material) {
@@ -519,6 +541,7 @@ public final class CustomOreManager implements Listener {
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
             meta.setDisplayName(ConfigManager.color("&b&l" + ore.oreName));
+            meta.setItemModel(key(ore.id + "_ore"));
             meta.setLore(List.of(message("ores." + ore.id + "-ore-description",
                     "&7Smelt to obtain &f" + ore.productName + "&7.")));
             meta.getPersistentDataContainer().set(oreItemKey, PersistentDataType.STRING, ore.id);
@@ -541,6 +564,9 @@ public final class CustomOreManager implements Listener {
             };
             meta.setLore(List.of(descriptionPath == null
                     ? ConfigManager.color("&7" + description) : message(descriptionPath, "&7" + description)));
+            if (descriptionPath != null) {
+                meta.setItemModel(key(id));
+            }
             meta.getPersistentDataContainer().set(resourceKey, PersistentDataType.STRING, id);
             item.setItemMeta(meta);
         }
