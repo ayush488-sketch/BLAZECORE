@@ -30,23 +30,11 @@ public final class BlazeCorePlugin extends JavaPlugin {
         this.configManager = new ConfigManager(this);
         this.playerDataManager = new PlayerDataManager(this);
         this.landsManager = new LandsManager(this, configManager);
-
-        try {
-            this.landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
-        } catch (NoSuchMethodError | Exception ignored) {
-            this.landsGui = new LandsGui(this, configManager, landsManager);
-        }
-
+        this.landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
         this.landsCommand = new LandsCommand(this, configManager, landsManager, landsGui);
         this.landsUpkeepTask = new LandsUpkeepTask(this, configManager, landsManager);
 
-        LandsListener listener;
-        try {
-            listener = new LandsListener(this, configManager, landsManager, landsGui);
-        } catch (NoSuchMethodError | Exception ignored) {
-            listener = new LandsListener(this, configManager, landsManager);
-        }
-        getServer().getPluginManager().registerEvents(listener, this);
+        getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
         PluginCommand cmd = getCommand("lands");
         if (cmd != null) {
@@ -97,5 +85,4 @@ public final class BlazeCorePlugin extends JavaPlugin {
     public LandsManager getLandsManager() {
         return landsManager;
     }
-                                         }
-            
+}
