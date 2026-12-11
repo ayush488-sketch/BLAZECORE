@@ -5,7 +5,8 @@ import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.Iterator;
+import java.util.Map;
 
 public final class LandsUpkeepTask {
 
@@ -87,5 +88,5 @@ public final class LandsUpkeepTask {
             }
         }
     }
-          }
-                  
+        }
+    
