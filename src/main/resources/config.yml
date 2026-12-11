@@ -94,6 +94,10 @@ custom-enchantments:
     FLYING_BLADE: 0.02
   flying-blade-active-seconds: 3
 
+mail:
+  gui-title: "&8&lYOUR MAIL"
+  max-message-length: 1000
+
 # ------------------------------------------------------------------------------
 # MODULE 3: BIGGER ENDER CHESTS
 # ------------------------------------------------------------------------------

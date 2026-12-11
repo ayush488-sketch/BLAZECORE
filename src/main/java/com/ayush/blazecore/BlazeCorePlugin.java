@@ -16,6 +16,7 @@ import com.ayush.blazecore.lands.LandsListener;
 import com.ayush.blazecore.lands.LandsManager;
 import com.ayush.blazecore.lands.LandsUpkeepTask;
 import com.ayush.blazecore.listeners.CombatShardToolListener;
+import com.ayush.blazecore.mail.MailManager;
 import com.ayush.blazecore.shop.ExpiringToolListener;
 import com.ayush.blazecore.shop.ShardShopGui;
 import com.ayush.blazecore.spawners.VirtualSpawnerManager;
@@ -63,6 +64,11 @@ public final class BlazeCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(customEnchantmentManager, this);
         registerCommand("customenchantment", customEnchantmentManager, customEnchantmentManager);
         getServer().getPluginManager().registerEvents(new ItemStackMergeListener(this), this);
+
+        MailManager mailManager = new MailManager(this, configManager);
+        getServer().getPluginManager().registerEvents(mailManager, this);
+        registerCommand("mail", mailManager, mailManager);
+        registerCommand("mails", mailManager, null);
 
         this.virtualSpawnerManager = new VirtualSpawnerManager(this, configManager);
         ShardShopGui shardShopGui = new ShardShopGui(this, configManager, playerDataManager, virtualSpawnerManager);

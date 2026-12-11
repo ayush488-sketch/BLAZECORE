@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.3.0'
+version: '1.4.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
@@ -40,6 +40,16 @@ commands:
     usage: /customenchantment give <player> <type> <amount>
     aliases: [customenchant]
     permission: blazecore.customenchantment
+
+  mail:
+    description: Send mail to online or offline players or delete mail you sent
+    usage: /mail <send <player> <message>|delete all>
+    permission: blazecore.mail
+
+  mails:
+    description: View your mailbox
+    usage: /mails
+    permission: blazecore.mail
 
   afkzone:
     description: Manage AFK zones and wand
@@ -159,6 +169,8 @@ permissions:
     default: true
   blazecore.customenchantment:
     default: op
+  blazecore.mail:
+    default: true
   blazecore.afkzone.admin:
     default: op
   blazecore.shardshop:

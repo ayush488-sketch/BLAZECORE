@@ -78,6 +78,22 @@ custom-enchantments:
     name: "&3&lFLYING BLADE"
     description: "&7Riptide hits nearby unarmored players for 3 hearts."
 
+mail:
+  usage: "%prefix%&eUsage: /mail send <player> <message> or /mail delete all"
+  inbox-usage: "%prefix%&eUsage: /mails"
+  send-usage: "%prefix%&eUsage: /mail send <player> <message>"
+  invalid-recipient: "%prefix%&cEnter a valid player name."
+  invalid-message: "%prefix%&cMail must be between 1 and %max% characters."
+  sent: "%prefix%&aMail sent to &e%recipient%&a."
+  unread-one: "%prefix%&eYou have one unread mail. Use &6/mails&e to read it."
+  unread-many: "%prefix%&eYou have &6%count%&e unread mails. Use &6/mails&e to read them."
+  empty-inbox: "&7Your inbox is empty."
+  gui-page: "&7Page &e%page%&7/&e%pages%"
+  read-header: "&6&lMAIL &8» &7From &e%sender% &8| &7%date%"
+  deleted-all: "%prefix%&aDeleted all &e%count% &amail(s) you sent."
+  none-to-delete: "%prefix%&eYou have no sent mail to delete."
+  save-failed: "%prefix%&cCould not save your mail changes. Please try again."
+
 # AFK Zone & Daily Shards
 afk:
   entered: "%prefix%&aYou entered an AFK Zone! Earning &b%shards% Shards &aevery &e%seconds%s&a."
