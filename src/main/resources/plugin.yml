@@ -1,10 +1,11 @@
 name: BLAZECORE
-version: '1.4.0'
+version: '1.5.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
 description: Complete 10-Module SMP Core with Full Lands System for PaperMC 1.21.11
-softdepend: [Vault, PlaceholderAPI, Essentials, PvPManager, ExcellentCrates]
+softdepend: [Vault, PlaceholderAPI, PvPManager, ExcellentCrates]
+loadbefore: [Essentials, EssentialsX]
 
 commands:
   blazecore:
@@ -29,6 +30,27 @@ commands:
     description: Place, remove, and view player bounties
     usage: /bounty [add <player> <amount>|remove <player>|reload|version]
     permission: blazecore.bounty
+
+  bounties:
+    description: View bounty claim and death leaderboards
+    usage: /bounties leaderboard [claims|deaths]
+    permission: blazecore.bounties
+
+  bal:
+    description: View your current balance
+    usage: /bal
+    aliases: [balance]
+    permission: blazecore.balance
+
+  baltop:
+    description: Open the balance leaderboard
+    usage: /baltop
+    permission: blazecore.balance
+
+  shardstop:
+    description: Open the shard leaderboard
+    usage: /shardstop
+    permission: blazecore.shardstop
 
   kill:
     description: Open a confirmation menu to kill yourself
@@ -165,6 +187,12 @@ permissions:
     default: true
   blazecore.bounty.admin:
     default: op
+  blazecore.bounties:
+    default: true
+  blazecore.balance:
+    default: true
+  blazecore.shardstop:
+    default: true
   blazecore.kill:
     default: true
   blazecore.customenchantment:

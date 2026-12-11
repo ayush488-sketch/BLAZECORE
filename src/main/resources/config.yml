@@ -98,6 +98,17 @@ mail:
   gui-title: "&8&lYOUR MAIL"
   max-message-length: 1000
 
+custom-ores:
+  enabled: true
+  # Rates are rolled after each 20 newly generated chunks, separately per world.
+  uranium:
+    chance-per-20-chunks: 3.6
+  formidi:
+    chance-per-20-chunks: 1.63
+  # One generation attempt every 20 newly generated Nether chunks.
+  platinum:
+    chance-per-20-chunks: 100.0
+
 # ------------------------------------------------------------------------------
 # MODULE 3: BIGGER ENDER CHESTS
 # ------------------------------------------------------------------------------

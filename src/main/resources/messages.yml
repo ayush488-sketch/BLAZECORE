@@ -38,6 +38,21 @@ bounty:
   reload: "%prefix%&aBounty settings and data reloaded."
   usage: "%prefix%&eUsage: /bounty [add <player> <amount>|remove <player>|reload|version]"
 
+leaderboards:
+  no-economy: "%prefix%&cAn economy provider is not available."
+  balance: "&e%player%, you currently have &6$%amount%&e."
+  bounty-usage: "%prefix%&eUsage: /bounties leaderboard [claims|deaths]"
+  no-entries: "&7No leaderboard data yet."
+
+ores:
+  uranium-ore-description: "&7Silk-touch mine and smelt into Uranium Ingots."
+  uranium-ingot-description: "&7Blue alloy for durable armor and tools."
+  formidi-ore-description: "&7Silk-touch mine and smelt into Formidi Scrap."
+  formidi-scrap-description: "&7Combine four scraps with four gold ingots to forge Formidi."
+  formidi-ingot-description: "&7Formidi gear gains extra protection and durability."
+  platinum-ore-description: "&7Silk-touch mine and smelt into Platinum Ingots."
+  platinum-ingot-description: "&7Upgrade Formidi gear; upgraded pickaxes auto-smelt."
+
 kill:
   prompt: "&c&lDo you want to kill yourself?"
   yes: "&a&lYES"

@@ -17,8 +17,10 @@ import com.ayush.blazecore.lands.LandsManager;
 import com.ayush.blazecore.lands.LandsUpkeepTask;
 import com.ayush.blazecore.listeners.CombatShardToolListener;
 import com.ayush.blazecore.mail.MailManager;
+import com.ayush.blazecore.ores.CustomOreManager;
 import com.ayush.blazecore.shop.ExpiringToolListener;
 import com.ayush.blazecore.shop.ShardShopGui;
+import com.ayush.blazecore.stats.LeaderboardCommand;
 import com.ayush.blazecore.spawners.VirtualSpawnerManager;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.command.PluginCommand;
@@ -35,6 +37,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private LandsCommand landsCommand;
     private LandsUpkeepTask landsUpkeepTask;
     private VirtualSpawnerManager virtualSpawnerManager;
+    private CustomOreManager customOreManager;
     private Economy economy;
 
     @Override
@@ -45,10 +48,20 @@ public final class BlazeCorePlugin extends JavaPlugin {
         this.configManager = new ConfigManager(this);
         this.playerDataManager = new PlayerDataManager(this);
 
-        BountyManager bountyManager = new BountyManager(this, configManager);
+        BountyManager bountyManager = new BountyManager(this, configManager, playerDataManager);
         BountyCommand bountyCommand = new BountyCommand(this, configManager, bountyManager);
         getServer().getPluginManager().registerEvents(bountyCommand, this);
         registerCommand("bounty", bountyCommand, bountyCommand);
+
+        LeaderboardCommand leaderboardCommand = new LeaderboardCommand(this, configManager, playerDataManager);
+        getServer().getPluginManager().registerEvents(leaderboardCommand, this);
+        registerCommand("bal", leaderboardCommand, null);
+        registerCommand("baltop", leaderboardCommand, null);
+        registerCommand("shardstop", leaderboardCommand, null);
+        registerCommand("bounties", leaderboardCommand, leaderboardCommand);
+
+        this.customOreManager = new CustomOreManager(this, configManager);
+        getServer().getPluginManager().registerEvents(customOreManager, this);
 
         CoinflipManager coinflipManager = new CoinflipManager(this, configManager);
         CoinflipGui coinflipGui = new CoinflipGui(this, coinflipManager);
@@ -124,6 +137,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
         if (virtualSpawnerManager != null) {
             virtualSpawnerManager.savePlayerSpawners();
+        }
+        if (customOreManager != null) {
+            customOreManager.saveGenerationData();
         }
     }
 

@@ -23,6 +23,10 @@ public final class PlayerDataManager {
     private final Map<UUID, Long> playtimeSeconds = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> kills = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> deaths = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> bountyClaims = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> bountyDeaths = new ConcurrentHashMap<>();
+    private final Map<UUID, Double> bountyMoneyWon = new ConcurrentHashMap<>();
+    private final Map<UUID, Double> bountyMoneyLost = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> killstreak = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> bestKillstreak = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastDailyShardClaim = new ConcurrentHashMap<>();
@@ -87,6 +91,10 @@ public final class PlayerDataManager {
             playtimeSeconds.put(uuid, pSec.getLong("playtime-seconds", 0L));
             kills.put(uuid, pSec.getInt("kills", 0));
             deaths.put(uuid, pSec.getInt("deaths", 0));
+            bountyClaims.put(uuid, pSec.getInt("bounty-claims", 0));
+            bountyDeaths.put(uuid, pSec.getInt("bounty-deaths", 0));
+            bountyMoneyWon.put(uuid, pSec.getDouble("bounty-money-won", 0.0));
+            bountyMoneyLost.put(uuid, pSec.getDouble("bounty-money-lost", 0.0));
             killstreak.put(uuid, pSec.getInt("killstreak", 0));
             bestKillstreak.put(uuid, pSec.getInt("best-killstreak", 0));
             lastDailyShardClaim.put(uuid, pSec.getLong("last-daily-shard", 0L));
@@ -132,6 +140,10 @@ public final class PlayerDataManager {
         allUuids.addAll(playtimeSeconds.keySet());
         allUuids.addAll(kills.keySet());
         allUuids.addAll(deaths.keySet());
+        allUuids.addAll(bountyClaims.keySet());
+        allUuids.addAll(bountyDeaths.keySet());
+        allUuids.addAll(bountyMoneyWon.keySet());
+        allUuids.addAll(bountyMoneyLost.keySet());
         allUuids.addAll(playerSettings.keySet());
 
         for (UUID uuid : allUuids) {
@@ -143,6 +155,10 @@ public final class PlayerDataManager {
             dataConfig.set(base + ".playtime-seconds", getPlaytimeSeconds(uuid));
             dataConfig.set(base + ".kills", getKills(uuid));
             dataConfig.set(base + ".deaths", getDeaths(uuid));
+            dataConfig.set(base + ".bounty-claims", getBountyClaims(uuid));
+            dataConfig.set(base + ".bounty-deaths", getBountyDeaths(uuid));
+            dataConfig.set(base + ".bounty-money-won", getBountyMoneyWon(uuid));
+            dataConfig.set(base + ".bounty-money-lost", getBountyMoneyLost(uuid));
             dataConfig.set(base + ".killstreak", getKillstreak(uuid));
             dataConfig.set(base + ".best-killstreak", getBestKillstreak(uuid));
             dataConfig.set(base + ".last-daily-shard", lastDailyShardClaim.getOrDefault(uuid, 0L));
@@ -215,6 +231,65 @@ public final class PlayerDataManager {
 
     public int getDeaths(UUID uuid) {
         return uuid == null ? 0 : deaths.getOrDefault(uuid, 0);
+    }
+
+    public Set<UUID> getKnownPlayerIds() {
+        Set<UUID> ids = new HashSet<>();
+        ids.addAll(shards.keySet());
+        ids.addAll(playtimeSeconds.keySet());
+        ids.addAll(kills.keySet());
+        ids.addAll(deaths.keySet());
+        ids.addAll(bountyClaims.keySet());
+        ids.addAll(bountyDeaths.keySet());
+        ids.addAll(bountyMoneyWon.keySet());
+        ids.addAll(bountyMoneyLost.keySet());
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            ids.add(player.getUniqueId());
+        }
+        return Collections.unmodifiableSet(ids);
+    }
+
+    public int getBountyClaims(UUID uuid) {
+        return uuid == null ? 0 : bountyClaims.getOrDefault(uuid, 0);
+    }
+
+    public int getBountyDeaths(UUID uuid) {
+        return uuid == null ? 0 : bountyDeaths.getOrDefault(uuid, 0);
+    }
+
+    public double getBountyMoneyWon(UUID uuid) {
+        return uuid == null ? 0.0 : bountyMoneyWon.getOrDefault(uuid, 0.0);
+    }
+
+    public double getBountyMoneyLost(UUID uuid) {
+        return uuid == null ? 0.0 : bountyMoneyLost.getOrDefault(uuid, 0.0);
+    }
+
+    public void addBountyPlaced(UUID uuid, double amount) {
+        if (uuid == null || !Double.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        bountyMoneyLost.merge(uuid, amount, Double::sum);
+    }
+
+    public void refundBounty(UUID uuid, double amount) {
+        if (uuid == null || !Double.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        bountyMoneyLost.compute(uuid, (ignored, current) -> Math.max(0.0, (current == null ? 0.0 : current) - amount));
+    }
+
+    public void recordBountyClaim(UUID killerId, UUID targetId, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        if (killerId != null) {
+            bountyClaims.merge(killerId, 1, Integer::sum);
+            bountyMoneyWon.merge(killerId, amount, Double::sum);
+        }
+        if (targetId != null) {
+            bountyDeaths.merge(targetId, 1, Integer::sum);
+        }
     }
 
     public int getKillstreak(UUID uuid) {

@@ -2,6 +2,7 @@ package com.ayush.blazecore.bounty;
 
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
+import com.ayush.blazecore.data.PlayerDataManager;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.Bukkit;
@@ -26,12 +27,14 @@ public final class BountyManager {
 
     private final BlazeCorePlugin plugin;
     private final ConfigManager configManager;
+    private final PlayerDataManager playerDataManager;
     private final File dataFile;
     private final List<Bounty> bounties = new ArrayList<>();
 
-    public BountyManager(BlazeCorePlugin plugin, ConfigManager configManager) {
+    public BountyManager(BlazeCorePlugin plugin, ConfigManager configManager, PlayerDataManager playerDataManager) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.playerDataManager = playerDataManager;
         this.dataFile = new File(plugin.getDataFolder(), "bounties.yml");
         reload();
     }
@@ -123,6 +126,7 @@ public final class BountyManager {
             return false;
         }
         bounties.add(bounty);
+        playerDataManager.addBountyPlaced(creator.getUniqueId(), amount);
 
         creator.sendMessage(configManager.getMessage("bounty.created", "%prefix%&aYou placed a bounty of &6$%amount% &aon &e%target%&a.")
                 .replace("%amount%", format(amount))
@@ -171,6 +175,9 @@ public final class BountyManager {
             creator.sendMessage(ConfigManager.color("&cThe refund failed and the bounty was restored. Please contact an administrator."));
             return false;
         }
+        for (Bounty bounty : removed) {
+            playerDataManager.refundBounty(bounty.creatorId(), bounty.amount());
+        }
         creator.sendMessage(configManager.getMessage("bounty.removed", "%prefix%&aRemoved your bounty on &e%target% &aand refunded &6$%amount%&a.")
                 .replace("%target%", removed.getFirst().targetName())
                 .replace("%amount%", format(refund)));
@@ -218,6 +225,7 @@ public final class BountyManager {
             killer.sendMessage(ConfigManager.color("&cYour bounty payout failed. Please contact an administrator."));
             return;
         }
+        playerDataManager.recordBountyClaim(killer.getUniqueId(), target.getUniqueId(), payout);
         Bukkit.broadcastMessage(configManager.getMessage("bounty.claimed",
                         "&6&lBOUNTY &8» &e%killer% &aclaimed &6$%amount% &afor defeating &c%target%&a!")
                 .replace("%killer%", killer.getName())
