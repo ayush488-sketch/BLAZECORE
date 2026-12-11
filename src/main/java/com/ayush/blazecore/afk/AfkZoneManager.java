@@ -1,5 +1,3 @@
-package com.ayush.blazecore.afk.AfkZoneManager;
-
 package com.ayush.blazecore.afk;
 
 import com.ayush.blazecore.BlazeCorePlugin;
@@ -292,5 +290,5 @@ public final class AfkZoneManager implements Listener {
     public Set<String> getZoneNames() {
         return zones.keySet();
     }
-                                }
-              
+                }
+        
