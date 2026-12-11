@@ -3,6 +3,7 @@ package com.ayush.blazecore.ores;
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
