@@ -2,11 +2,13 @@ package com.ayush.blazecore.lands;
 
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +29,12 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         this.landsGui = landsGui;
     }
 
+    public void openMainMenu(Player player) {
+        if (player == null) return;
+        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&6&lBLAZECORE &8» &eLands Menu"));
+        player.openInventory(inv);
+    }
+
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (!(sender instanceof Player player)) {
@@ -35,7 +43,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 0) {
-            landsGui.openMainMenu(player);
+            openMainMenu(player);
             return true;
         }
 
@@ -84,7 +92,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 landsManager.saveAll();
                 player.sendMessage(ConfigManager.color("&aLands data saved!"));
             }
-            default -> landsGui.openMainMenu(player);
+            default -> openMainMenu(player);
         }
         return true;
     }
@@ -96,5 +104,5 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
         return List.of();
     }
-            }
-                  
+                }
+            
