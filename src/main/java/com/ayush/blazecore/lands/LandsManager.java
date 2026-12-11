@@ -411,9 +411,10 @@ public final class LandsManager {
             landsStore.set(nBase + ".leader", nd.getCapitalLandOwner() != null ? nd.getCapitalLandOwner().toString() : null);
             landsStore.set(nBase + ".lands", new ArrayList<>(nd.getMemberLands()));
             landsStore.set(nBase + ".allies", new ArrayList<>(nd.getAllies()));
-            l
-                            landsStore.set(nBase + ".enemies", new ArrayList<>(nd.getEnemies()));
+            landsStore.set(nBase + ".enemies", new ArrayList<>(nd.getEnemies()));
         }
+        
+                            
 
         try {
             landsStore.save(landsFile);
