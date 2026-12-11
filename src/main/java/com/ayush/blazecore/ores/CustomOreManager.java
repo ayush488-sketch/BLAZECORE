@@ -3,13 +3,16 @@ package com.ayush.blazecore.ores;
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.Player;
 import org.bukkit.GameMode;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -19,7 +22,7 @@ import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
-import org.bukkit.inventory.BlastFurnaceRecipe;
+import org.bukkit.inventory.BlastingRecipe;
 import org.bukkit.inventory.CookingRecipe;
 import org.bukkit.inventory.FurnaceRecipe;
 import org.bukkit.inventory.EquipmentSlotGroup;
@@ -243,7 +246,7 @@ public final class CustomOreManager implements Listener {
         for (Recipe recipe : Bukkit.getRecipesFor(new ItemStack(input.getType()))) {
             if (recipe instanceof CookingRecipe<?> cooking
                     && cooking.getInput().getType() == input.getType()
-                    && (cooking instanceof FurnaceRecipe || cooking instanceof BlastFurnaceRecipe)) {
+                    && (cooking instanceof FurnaceRecipe || cooking instanceof BlastingRecipe)) {
                 ItemStack result = cooking.getResult().clone();
                 result.setAmount(Math.min(result.getMaxStackSize(), result.getAmount() * input.getAmount()));
                 return result;
@@ -285,7 +288,7 @@ public final class CustomOreManager implements Listener {
     private void registerSmeltingRecipe(String name, ItemStack input, ItemStack output) {
         FurnaceRecipe recipe = new FurnaceRecipe(key(name), output, new RecipeChoice.ExactChoice(input), 1.0f, 200);
         addRecipe(recipe);
-        addRecipe(new BlastFurnaceRecipe(key(name + "_blast"), output, new RecipeChoice.ExactChoice(input), 1.0f, 100));
+        addRecipe(new BlastingRecipe(key(name + "_blast"), output, new RecipeChoice.ExactChoice(input), 1.0f, 100));
     }
 
     private void registerGearRecipes(Tier tier) {
@@ -344,19 +347,17 @@ public final class CustomOreManager implements Listener {
                 ? "&7Durable blue alloy gear."
                 : "&7Forged Formidi gear with enhanced durability.")));
         meta.getPersistentDataContainer().set(gearKey, PersistentDataType.STRING, id);
-        if (tier == Tier.URANIUM) {
-            applyGearBonuses(meta, gear, 1.0, 1.0, 100);
-        } else {
-            applyGearBonuses(meta, gear, 2.0, 1.0, 200);
-            if (gear.slot().equals("pickaxe")) {
-                meta.addEnchant(Enchantment.EFFICIENCY, 1, true);
-            }
+        applyGearBonuses(meta, gear, tier == Tier.URANIUM ? 1.0 : 2.0, 1.0,
+                tier.name().toLowerCase(Locale.ROOT));
+        meta.addEnchant(Enchantment.UNBREAKING, tier == Tier.URANIUM ? 1 : 2, true);
+        if (tier == Tier.FORMIDI && gear.slot().equals("pickaxe")) {
+            meta.addEnchant(Enchantment.EFFICIENCY, 1, true);
         }
         item.setItemMeta(meta);
         return item;
     }
 
-    private void applyGearBonuses(ItemMeta meta, Gear gear, double armor, double toughness, int extraDurability) {
+    private void applyGearBonuses(ItemMeta meta, Gear gear, double armor, double toughness, String modifierPrefix) {
         if (gear.slot().equals("helmet") || gear.slot().equals("chestplate")
                 || gear.slot().equals("leggings") || gear.slot().equals("boots")) {
             EquipmentSlotGroup slot = switch (gear.slot()) {
@@ -366,14 +367,13 @@ public final class CustomOreManager implements Listener {
                 default -> EquipmentSlotGroup.FEET;
             };
             meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(
-                    key("armor_" + gear.slot()), armor, AttributeModifier.Operation.ADD_NUMBER, slot));
+                    key(modifierPrefix + "_armor_" + gear.slot()), armor, AttributeModifier.Operation.ADD_NUMBER, slot));
             meta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(
-                    key("toughness_" + gear.slot()), toughness, AttributeModifier.Operation.ADD_NUMBER, slot));
+                    key(modifierPrefix + "_toughness_" + gear.slot()), toughness, AttributeModifier.Operation.ADD_NUMBER, slot));
         }
         if (meta instanceof Damageable damageable) {
             damageable.setDamage(0);
         }
-        meta.setMaxDamage(Math.max(1, gear.material().getMaxDurability() + extraDurability));
     }
 
     private ItemStack upgradeGear(ItemStack base, ItemStack upgrade) {
@@ -381,12 +381,12 @@ public final class CustomOreManager implements Listener {
         String upgradeId = getResourceId(upgrade);
         if (id == null) {
             if (upgradeId.equals("uranium_ingot") && isDiamondGear(base.getType())) {
-                return createGear(Tier.URANIUM, gearForTier(base.getType()));
+                return upgradeGearItem(Tier.URANIUM, base);
             }
             return null;
         }
         if (id.startsWith("uranium:") && upgradeId.equals("formidi_ingot")) {
-            return createGear(Tier.FORMIDI, gearForTier(base.getType()));
+            return upgradeGearItem(Tier.FORMIDI, base);
         }
         if (id.startsWith("formidi:") && upgradeId.equals("platinum_ingot")) {
             ItemStack improved = base.clone();
@@ -395,7 +395,9 @@ public final class CustomOreManager implements Listener {
                 return null;
             }
             Gear gear = gearFor(base.getType());
-            applyGearBonuses(meta, gear, 1.0, 1.0, 200);
+            applyGearBonuses(meta, gear, 1.0, 1.0, "platinum");
+            meta.addEnchant(Enchantment.UNBREAKING,
+                    meta.getEnchantLevel(Enchantment.UNBREAKING) + 1, true);
             meta.setDisplayName(ConfigManager.color("&f&lPlatinum " + capitalize(gear.slot())));
             List<String> lore = new ArrayList<>(meta.hasLore() && meta.getLore() != null ? meta.getLore() : List.of());
             lore.add(ConfigManager.color("&fImproved protection with platinum alloy."));
@@ -410,6 +412,15 @@ public final class CustomOreManager implements Listener {
         return null;
     }
 
+    private ItemStack upgradeGearItem(Tier tier, ItemStack base) {
+        ItemStack upgraded = createGear(tier, gearFor(base.getType()));
+        for (Map.Entry<Enchantment, Integer> entry : base.getEnchantments().entrySet()) {
+            int level = Math.max(entry.getValue(), upgraded.getEnchantmentLevel(entry.getKey()));
+            upgraded.addUnsafeEnchantment(entry.getKey(), level);
+        }
+        return upgraded;
+    }
+
     private Gear gearFor(Material material) {
         String name = material.name();
         String slot = name.endsWith("_HELMET") ? "helmet"
@@ -421,23 +432,6 @@ public final class CustomOreManager implements Listener {
                 : name.endsWith("_AXE") ? "axe"
                 : name.endsWith("_SHOVEL") ? "shovel" : "hoe";
         return new Gear(material, slot);
-    }
-
-    private Gear gearForTier(Material material) {
-        String slot = gearFor(material).slot();
-        String prefix = "NETHERITE_";
-        String suffix = switch (slot) {
-            case "helmet" -> "HELMET";
-            case "chestplate" -> "CHESTPLATE";
-            case "leggings" -> "LEGGINGS";
-            case "boots" -> "BOOTS";
-            case "sword" -> "SWORD";
-            case "pickaxe" -> "PICKAXE";
-            case "axe" -> "AXE";
-            case "shovel" -> "SHOVEL";
-            default -> "HOE";
-        };
-        return new Gear(Material.valueOf(prefix + suffix), slot);
     }
 
     private boolean isDiamondGear(Material material) {
@@ -509,7 +503,7 @@ public final class CustomOreManager implements Listener {
         NamespacedKey recipeKey = recipe instanceof ShapedRecipe shaped ? shaped.getKey()
                 : recipe instanceof ShapelessRecipe shapeless ? shapeless.getKey()
                 : recipe instanceof FurnaceRecipe furnace ? furnace.getKey()
-                : recipe instanceof BlastFurnaceRecipe blast ? blast.getKey() : null;
+                : recipe instanceof BlastingRecipe blasting ? blasting.getKey() : null;
         if (recipeKey != null) {
             Bukkit.removeRecipe(recipeKey);
         }

@@ -10,6 +10,7 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -30,7 +31,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-public final class LeaderboardCommand implements CommandExecutor, Listener {
+public final class LeaderboardCommand implements CommandExecutor, TabCompleter, Listener {
 
     private enum BoardType {
         MONEY, SHARDS, BOUNTY_CLAIMS, BOUNTY_DEATHS
