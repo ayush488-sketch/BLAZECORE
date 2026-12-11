@@ -562,12 +562,12 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             if (hasEnchantment(item, type)) {
                 return true;
             }
-
-            private boolean isEnabled() {
-                return plugin.getConfig().getBoolean("custom-enchantments.enabled", true);
-            }
         }
         return false;
+    }
+
+    private boolean isEnabled() {
+        return plugin.getConfig().getBoolean("custom-enchantments.enabled", true);
     }
 
     private boolean hasNoArmor(Player player) {
