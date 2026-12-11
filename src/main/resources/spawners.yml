@@ -1,0 +1,48 @@
+# ==============================================================================
+# BLAZECORE Virtual Spawners Configuration
+# ==============================================================================
+
+settings:
+  enabled: true
+  gui-title: "&8&lVIRTUAL SPAWNERS"
+  default-interval-seconds: 60
+  max-spawners-per-player: 50
+
+types:
+  SKELETON:
+    display-name: "&f&lSkeleton Virtual Spawner"
+    drop-material: "BONE"
+    drop-amount: 4
+    shard-cost: 250
+    money-cost: 15000.0
+  ZOMBIE:
+    display-name: "&2&lZombie Virtual Spawner"
+    drop-material: "ROTTEN_FLESH"
+    drop-amount: 4
+    shard-cost: 200
+    money-cost: 12000.0
+  CREEPER:
+    display-name: "&a&lCreeper Virtual Spawner"
+    drop-material: "GUNPOWDER"
+    drop-amount: 3
+    shard-cost: 400
+    money-cost: 25000.0
+  SPIDER:
+    display-name: "&8&lSpider Virtual Spawner"
+    drop-material: "STRING"
+    drop-amount: 4
+    shard-cost: 220
+    money-cost: 13000.0
+  BLAZE:
+    display-name: "&6&lBlaze Virtual Spawner"
+    drop-material: "BLAZE_ROD"
+    drop-amount: 2
+    shard-cost: 750
+    money-cost: 50000.0
+  IRON_GOLEM:
+    display-name: "&f&lIron Golem Virtual Spawner"
+    drop-material: "IRON_INGOT"
+    drop-amount: 3
+    shard-cost: 1200
+    money-cost: 85000.0
+    
