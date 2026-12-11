@@ -1,0 +1,98 @@
+# ==============================================================================
+# BLAZECORE Full Lands System Configuration
+# Mirrors Land Claiming, Subareas, Roles/Flags, Bank, Taxes, Upkeep,
+# Rent/Sell, Land Chat, Top, Nations & Capture-Flag Wars.
+# ==============================================================================
+
+gui:
+  main-title: "&8&lLAND &8» &6%land%"
+  roles-title: "&8&lLAND ROLES &8» &6%land%"
+  role-flags-title: "&8&lROLE FLAGS &8» &e%role%"
+  natural-flags-title: "&8&lNATURAL FLAGS &8» &6%land%"
+  subareas-title: "&8&lSUBAREAS &8» &6%land%"
+  members-title: "&8&lTRUSTED MEMBERS &8» &6%land%"
+  bank-title: "&8&lLAND BANK &8» &6%land%"
+  top-title: "&8&lTOP LANDS LEADERBOARD"
+
+default-roles:
+  OWNER:
+    priority: 100
+    color: "&4&l"
+  ADMIN:
+    priority: 75
+    color: "&c"
+  MEMBER:
+    priority: 50
+    color: "&a"
+  VISITOR:
+    priority: 10
+    color: "&7"
+
+default-role-flags:
+  BLOCK_BREAK:
+    OWNER: true
+    ADMIN: true
+    MEMBER: true
+    VISITOR: false
+  BLOCK_PLACE:
+    OWNER: true
+    ADMIN: true
+    MEMBER: true
+    VISITOR: false
+  CONTAINER_OPEN:
+    OWNER: true
+    ADMIN: true
+    MEMBER: true
+    VISITOR: false
+  INTERACT_DOOR:
+    OWNER: true
+    ADMIN: true
+    MEMBER: true
+    VISITOR: true
+  ATTACK_MONSTER:
+    OWNER: true
+    ADMIN: true
+    MEMBER: true
+    VISITOR: true
+  ATTACK_ANIMAL:
+    OWNER: true
+    ADMIN: true
+    MEMBER: false
+    VISITOR: false
+  MANAGE_TRUST:
+    OWNER: true
+    ADMIN: true
+    MEMBER: false
+    VISITOR: false
+  MANAGE_FLAGS:
+    OWNER: true
+    ADMIN: false
+    MEMBER: false
+    VISITOR: false
+  MANAGE_BANK:
+    OWNER: true
+    ADMIN: true
+    MEMBER: false
+    VISITOR: false
+  MANAGE_SUBAREAS:
+    OWNER: true
+    ADMIN: true
+    MEMBER: false
+    VISITOR: false
+  SETSPAWN:
+    OWNER: true
+    ADMIN: true
+    MEMBER: false
+    VISITOR: false
+
+default-natural-flags:
+  TNT_DAMAGE: false
+  FIRE_SPREAD: false
+  MONSTER_SPAWN: true
+  ANIMAL_SPAWN: true
+  ENTITY_GRIEF: false
+  PISTON_FLOW: true
+  WATER_FLOW: true
+  ENTER_LEAVE_MESSAGES: true
+  PVP: true
+  
