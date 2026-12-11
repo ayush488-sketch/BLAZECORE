@@ -2,10 +2,11 @@ package com.ayush.blazecore.lands;
 
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
-import net.milkbowl.vault.economy.Economy;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
@@ -23,54 +24,47 @@ public final class LandsManager {
         }
 
         public static ChunkKey fromChunk(Chunk chunk) {
-            return chunk == null ? null : new ChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ());
+            return new ChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ());
+        }
+
+        public static ChunkKey fromChunk(String world, int x, int z) {
+            return new ChunkKey(world, x, z);
         }
 
         public static ChunkKey parse(String encoded) {
-            if (encoded == null) {
-                return null;
-            }
+            if (encoded == null) return null;
             String[] parts = encoded.split(":");
-            if (parts.length != 3) {
-                return null;
-            }
+            if (parts.length != 3) return null;
             try {
                 return new ChunkKey(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-            } catch (NumberFormatException ex) {
+            } catch (NumberFormatException e) {
                 return null;
             }
         }
     }
 
-    public record SubArea(
-            String name,
-            String world,
-            int minX, int minY, int minZ,
-            int maxX, int maxY, int maxZ,
-            Set<UUID> trusted
-    ) {
+    public record SubArea(String name, String world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Set<UUID> trusted) {
         public boolean contains(Location loc) {
-            if (loc == null || loc.getWorld() == null || !loc.getWorld().getName().equalsIgnoreCase(world)) {
-                return false;
-            }
-            int x = loc.getBlockX();
-            int y = loc.getBlockY();
-            int z = loc.getBlockZ();
+            if (loc == null || loc.getWorld() == null || !loc.getWorld().getName().equalsIgnoreCase(world)) return false;
+            int x = loc.getBlockX(), y = loc.getBlockY(), z = loc.getBlockZ();
             return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
         }
     }
 
+    public record ActiveWar(String attackerLand, String defenderLand, Location flagLocation, int captureProgress, long startedAt) {}
+
     public static final class LandData {
         private final String name;
         private UUID ownerId;
-        private String description;
+        private String description = "A peaceful BlazeSMP Land";
         private Location spawn;
-        private double bankBalance;
-        private double taxRate;
-        private Double salePrice;
-        private Double rentPrice;
-        private UUID renterId;
-        private String nationName;
+        private double bankBalance = 0.0;
+        private double taxRate = 0.0;
+        private Double salePrice = null;
+        private Double rentPrice = null;
+        private UUID renterId = null;
+        private String nationName = null;
+
         private final Set<ChunkKey> chunks = ConcurrentHashMap.newKeySet();
         private final Map<UUID, String> memberRoles = new ConcurrentHashMap<>();
         private final Set<UUID> bannedPlayers = ConcurrentHashMap.newKeySet();
@@ -81,151 +75,55 @@ public final class LandsManager {
         public LandData(String name, UUID ownerId) {
             this.name = name;
             this.ownerId = ownerId;
-            this.description = "A peaceful Land";
-            this.bankBalance = 0.0;
-            this.taxRate = 0.0;
-            if (ownerId != null) {
-                this.memberRoles.put(ownerId, "OWNER");
-            }
         }
 
-        public String getName() {
-            return name;
-        }
-
-        public UUID getOwnerId() {
-            return ownerId;
-        }
-
-        public void setOwnerId(UUID ownerId) {
-            this.ownerId = ownerId;
-            if (ownerId != null) {
-                this.memberRoles.put(ownerId, "OWNER");
-            }
-        }
-
-        public String getDescription() {
-            return description;
-        }
-
-        public void setDescription(String description) {
-            this.description = description != null ? description : "";
-        }
-
-        public Location getSpawn() {
-            return spawn;
-        }
-
-        public void setSpawn(Location spawn) {
-            this.spawn = spawn;
-        }
-
-        public double getBankBalance() {
-            return bankBalance;
-        }
-
-        public void depositBank(double amount) {
-            if (amount > 0) {
-                this.bankBalance += amount;
-            }
-        }
-
+        public String getName() { return name; }
+        public UUID getOwnerId() { return ownerId; }
+        public void setOwnerId(UUID ownerId) { this.ownerId = ownerId; }
+        public String getDescription() { return description; }
+        public void setDescription(String description) { this.description = description; }
+        public Location getSpawn() { return spawn; }
+        public void setSpawn(Location spawn) { this.spawn = spawn; }
+        public double getBankBalance() { return bankBalance; }
+        public void depositBank(double amount) { if (amount > 0) this.bankBalance += amount; }
         public boolean withdrawBank(double amount) {
-            if (amount <= 0 || this.bankBalance < amount) {
-                return false;
-            }
+            if (amount <= 0 || bankBalance < amount) return false;
             this.bankBalance -= amount;
             return true;
         }
+        public double getTaxRate() { return taxRate; }
+        public void setTaxRate(double taxRate) { this.taxRate = taxRate; }
+        public Double getSalePrice() { return salePrice; }
+        public void setSalePrice(Double salePrice) { this.salePrice = salePrice; }
+        public Double getRentPrice() { return rentPrice; }
+        public void setRentPrice(Double rentPrice) { this.rentPrice = rentPrice; }
+        public UUID getRenterId() { return renterId; }
+        public void setRenterId(UUID renterId) { this.renterId = renterId; }
+        public String getNationName() { return nationName; }
+        public void setNationName(String nationName) { this.nationName = nationName; }
+        public Set<ChunkKey> getChunks() { return chunks; }
+        public Map<UUID, String> getMemberRoles() { return memberRoles; }
+        public Set<UUID> getBannedPlayers() { return bannedPlayers; }
+        public Map<String, Map<String, Boolean>> getRoleFlags() { return roleFlags; }
+        public Map<String, Boolean> getNaturalFlags() { return naturalFlags; }
+        public Map<String, SubArea> getSubAreas() { return subAreas; }
 
-        public double getTaxRate() {
-            return taxRate;
+        public String getRoleOf(UUID uuid) {
+            if (uuid == null) return "VISITOR";
+            if (uuid.equals(ownerId)) return "OWNER";
+            return memberRoles.getOrDefault(uuid, "VISITOR");
         }
 
-        public void setTaxRate(double taxRate) {
-            this.taxRate = Math.max(0.0, Math.min(100.0, taxRate));
+        public boolean hasRoleFlag(UUID uuid, String flag) {
+            String role = getRoleOf(uuid);
+            if ("OWNER".equals(role)) return true;
+            Map<String, Boolean> flags = roleFlags.get(role);
+            if (flags == null) return false;
+            return flags.getOrDefault(flag.toLowerCase(Locale.ROOT), false);
         }
 
-        public Double getSalePrice() {
-            return salePrice;
-        }
-
-        public void setSalePrice(Double salePrice) {
-            this.salePrice = salePrice;
-        }
-
-        public Double getRentPrice() {
-            return rentPrice;
-        }
-
-        public void setRentPrice(Double rentPrice) {
-            this.rentPrice = rentPrice;
-        }
-
-        public UUID getRenterId() {
-            return renterId;
-        }
-
-        public void setRenterId(UUID renterId) {
-            this.renterId = renterId;
-        }
-
-        public String getNationName() {
-            return nationName;
-        }
-
-        public void setNationName(String nationName) {
-            this.nationName = nationName;
-        }
-
-        public Set<ChunkKey> getChunks() {
-            return chunks;
-        }
-
-        public Map<UUID, String> getMemberRoles() {
-            return memberRoles;
-        }
-
-        public Set<UUID> getBannedPlayers() {
-            return bannedPlayers;
-        }
-
-        public Map<String, Map<String, Boolean>> getRoleFlags() {
-            return roleFlags;
-        }
-
-        public Map<String, Boolean> getNaturalFlags() {
-            return naturalFlags;
-        }
-
-        public Map<String, SubArea> getSubAreas() {
-            return subAreas;
-        }
-
-        public String getRoleOf(UUID playerId) {
-            if (playerId == null) {
-                return "VISITOR";
-            }
-            if (playerId.equals(ownerId)) {
-                return "OWNER";
-            }
-            return memberRoles.getOrDefault(playerId, "VISITOR");
-        }
-
-        public boolean hasRoleFlag(UUID playerId, String flagName, boolean fallback) {
-            if (playerId != null && playerId.equals(ownerId)) {
-                return true;
-            }
-            String role = getRoleOf(playerId);
-            Map<String, Boolean> map = roleFlags.get(role);
-            if (map == null || !map.containsKey(flagName)) {
-                return fallback;
-            }
-            return map.get(flagName);
-        }
-
-        public boolean getNaturalFlag(String flagName, boolean fallback) {
-            return naturalFlags.getOrDefault(flagName, fallback);
+        public boolean getNaturalFlag(String flag) {
+            return naturalFlags.getOrDefault(flag.toLowerCase(Locale.ROOT), false);
         }
     }
 
@@ -241,202 +139,211 @@ public final class LandsManager {
             this.capitalLandOwner = capitalLandOwner;
         }
 
-        public String getName() {
-            return name;
-        }
-
-        public UUID getCapitalLandOwner() {
-            return capitalLandOwner;
-        }
-
-        public Set<String> getMemberLands() {
-            return memberLands;
-        }
-
-        public Set<String> getAllies() {
-            return allies;
-        }
-
-        public Set<String> getEnemies() {
-            return enemies;
-        }
+        public String getName() { return name; }
+        public UUID getCapitalLandOwner() { return capitalLandOwner; }
+        public Set<String> getMemberLands() { return memberLands; }
+        public Set<String> getAllies() { return allies; }
+        public Set<String> getEnemies() { return enemies; }
     }
-
-    public record ActiveWar(String attackerLand, String defenderLand, Location flagLocation, int captureProgress, long startedAt) {}
 
     private final BlazeCorePlugin plugin;
     private final ConfigManager configManager;
     private final File landsFile;
-    private final FileConfiguration landsStore;
+    private YamlConfiguration landsStore;
 
     private final Map<String, LandData> landsByName = new ConcurrentHashMap<>();
-    private final Map<String, LandData> chunkIndex = new ConcurrentHashMap<>();
     private final Map<String, NationData> nations = new ConcurrentHashMap<>();
-    private final Map<UUID, String> pendingInvites = new ConcurrentHashMap<>();
-    private final Set<UUID> autoClaimPlayers = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> landChatPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<String, ActiveWar> activeWars = new ConcurrentHashMap<>();
     private final Map<UUID, Location> selPos1 = new ConcurrentHashMap<>();
     private final Map<UUID, Location> selPos2 = new ConcurrentHashMap<>();
-    private final Map<String, ActiveWar> activeWars = new ConcurrentHashMap<>();
+    private final Map<UUID, String> pendingInvites = new ConcurrentHashMap<>();
+    private final Map<UUID, String> pendingNationInvites = new ConcurrentHashMap<>();
+    private final Set<UUID> autoClaimPlayers = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> landChatPlayers = ConcurrentHashMap.newKeySet();
 
     public LandsManager(BlazeCorePlugin plugin, ConfigManager configManager) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.landsFile = new File(plugin.getDataFolder(), "lands_data.yml");
-        if (!this.landsFile.exists()) {
-            File parent = this.landsFile.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            try {
-                this.landsFile.createNewFile();
-            } catch (IOException ex) {
-                plugin.getLogger().log(Level.SEVERE, "Could not create lands_data.yml", ex);
+        loadAll();
+    }
+
+    public boolean createLand(Player player, String name) {
+        if (player == null || name == null || name.isBlank()) return false;
+        String key = name.toLowerCase(Locale.ROOT);
+        if (landsByName.containsKey(key)) {
+            player.sendMessage(ConfigManager.color("&cA Land with that name already exists!"));
+            return false;
+        }
+        if (getPrimaryLandOf(player.getUniqueId()) != null) {
+            player.sendMessage(ConfigManager.color("&cYou already own a Land!"));
+            return false;
+        }
+
+        LandData land = new LandData(name, player.getUniqueId());
+        land.setSpawn(player.getLocation());
+        applyDefaultFlags(land);
+        landsByName.put(key, land);
+        claimChunk(player, player.getLocation().getChunk(), land);
+
+        player.sendMessage(ConfigManager.color("&aSuccessfully created Land '&e" + name + "&a'!"));
+        saveAll();
+        return true;
+    }
+
+    public void applyDefaultFlags(LandData land) {
+        if (land == null) return;
+        land.getNaturalFlags().putIfAbsent("pvp", false);
+        land.getNaturalFlags().putIfAbsent("mob-spawning", true);
+        land.getNaturalFlags().putIfAbsent("tnt", false);
+        land.getNaturalFlags().putIfAbsent("fire-spread", false);
+
+        Map<String, Boolean> memberFlags = new ConcurrentHashMap<>();
+        memberFlags.put("build", true);
+        memberFlags.put("break", true);
+        memberFlags.put("interact", true);
+        memberFlags.put("containers", true);
+        land.getRoleFlags().putIfAbsent("MEMBER", memberFlags);
+
+        Map<String, Boolean> visitorFlags = new ConcurrentHashMap<>();
+        visitorFlags.put("build", false);
+        visitorFlags.put("break", false);
+        visitorFlags.put("interact", false);
+        visitorFlags.put("containers", false);
+        land.getRoleFlags().putIfAbsent("VISITOR", visitorFlags);
+    }
+
+    public boolean claimChunk(Player player, Chunk chunk, LandData targetLand) {
+        if (player == null || chunk == null) return false;
+        if (targetLand == null) {
+            targetLand = getPrimaryLandOf(player.getUniqueId());
+            if (targetLand == null) {
+                player.sendMessage(ConfigManager.color("&cYou don't own a Land to claim chunks for!"));
+                return false;
             }
         }
-        this.landsStore = YamlConfiguration.loadConfiguration(this.landsFile);
-        loadAll();
+        if (getLandAt(chunk.getBlock(8, 64, 8).getLocation()) != null) {
+            player.sendMessage(ConfigManager.color("&cThis chunk is already claimed!"));
+            return false;
+        }
+        targetLand.getChunks().add(ChunkKey.fromChunk(chunk));
+        player.sendMessage(ConfigManager.color("&aClaimed chunk (&f" + chunk.getX() + ", " + chunk.getZ() + "&a) for Land '&e" + targetLand.getName() + "&a'!"));
+        return true;
     }
 
     public void loadAll() {
         landsByName.clear();
-        chunkIndex.clear();
         nations.clear();
+        if (!landsFile.exists()) {
+            try {
+                landsFile.getParentFile().mkdirs();
+                landsFile.createNewFile();
+            } catch (IOException e) {
+                plugin.getLogger().log(Level.SEVERE, "Could not create lands_data.yml", e);
+            }
+        }
+        landsStore = YamlConfiguration.loadConfiguration(landsFile);
 
         ConfigurationSection landsSec = landsStore.getConfigurationSection("lands");
         if (landsSec != null) {
             for (String key : landsSec.getKeys(false)) {
                 ConfigurationSection sec = landsSec.getConfigurationSection(key);
-                if (sec == null) {
-                    continue;
-                }
+                if (sec == null) continue;
                 String name = sec.getString("name", key);
                 UUID owner = parseUuid(sec.getString("owner"));
                 LandData land = new LandData(name, owner);
-                land.setDescription(sec.getString("description", "A peaceful Land"));
+                land.setDescription(sec.getString("description", "A peaceful BlazeSMP Land"));
                 land.depositBank(sec.getDouble("bank", 0.0));
                 land.setTaxRate(sec.getDouble("tax-rate", 0.0));
-                if (sec.contains("sale-price")) {
-                    land.setSalePrice(sec.getDouble("sale-price"));
-                }
-                if (sec.contains("rent-price")) {
-                    land.setRentPrice(sec.getDouble("rent-price"));
-                }
-                if (sec.contains("renter")) {
-                    land.setRenterId(parseUuid(sec.getString("renter")));
-                }
-                if (sec.contains("nation")) {
-                    land.setNationName(sec.getString("nation"));
+                if (sec.contains("sale-price")) land.setSalePrice(sec.getDouble("sale-price"));
+                if (sec.contains("rent-price")) land.setRentPrice(sec.getDouble("rent-price"));
+                land.setRenterId(parseUuid(sec.getString("renter")));
+                land.setNationName(sec.getString("nation"));
+
+                for (String ckStr : sec.getStringList("chunks")) {
+                    ChunkKey ck = ChunkKey.parse(ckStr);
+                    if (ck != null) land.getChunks().add(ck);
                 }
 
-                applyDefaultFlags(land);
+                ConfigurationSection memSec = sec.getConfigurationSection("members");
+                if (memSec != null) {
+                    for (String uStr : memSec.getKeys(false)) {
+                        UUID u = parseUuid(uStr);
+                        if (u != null) land.getMemberRoles().put(u, memSec.getString(uStr, "MEMBER"));
+                    }
+                }
+
+                for (String bStr : sec.getStringList("bans")) {
+                    UUID u = parseUuid(bStr);
+                    if (u != null) land.getBannedPlayers().add(u);
+                }
 
                 ConfigurationSection rfSec = sec.getConfigurationSection("role-flags");
                 if (rfSec != null) {
                     for (String role : rfSec.getKeys(false)) {
-                        ConfigurationSection fSec = rfSec.getConfigurationSection(role);
-                        if (fSec != null) {
-                            Map<String, Boolean> map = land.getRoleFlags().computeIfAbsent(role.toUpperCase(Locale.ROOT), k -> new ConcurrentHashMap<>());
-                            for (String flag : fSec.getKeys(false)) {
-                                map.put(flag.toUpperCase(Locale.ROOT), fSec.getBoolean(flag));
-                            }
+                        ConfigurationSection rSec = rfSec.getConfigurationSection(role);
+                        if (rSec != null) {
+                            Map<String, Boolean> map = new ConcurrentHashMap<>();
+                            for (String f : rSec.getKeys(false)) map.put(f, rSec.getBoolean(f));
+                            land.getRoleFlags().put(role, map);
                         }
                     }
                 }
 
                 ConfigurationSection nfSec = sec.getConfigurationSection("natural-flags");
                 if (nfSec != null) {
-                    for (String flag : nfSec.getKeys(false)) {
-                        land.getNaturalFlags().put(flag.toUpperCase(Locale.ROOT), nfSec.getBoolean(flag));
-                    }
+                    for (String f : nfSec.getKeys(false)) land.getNaturalFlags().put(f, nfSec.getBoolean(f));
                 }
 
-                ConfigurationSection mSec = sec.getConfigurationSection("members");
-                if (mSec != null) {
-                    for (String uStr : mSec.getKeys(false)) {
-                        UUID u = parseUuid(uStr);
-                        if (u != null) {
-                            land.getMemberRoles().put(u, mSec.getString(uStr, "MEMBER").toUpperCase(Locale.ROOT));
-                        }
+                if (sec.contains("spawn.world")) {
+                    World w = Bukkit.getWorld(sec.getString("spawn.world", "world"));
+                    if (w != null) {
+                        land.setSpawn(new Location(w, sec.getDouble("spawn.x"), sec.getDouble("spawn.y"), sec.getDouble("spawn.z"),
+                                (float) sec.getDouble("spawn.yaw"), (float) sec.getDouble("spawn.pitch")));
                     }
-                }
-
-                for (String bStr : sec.getStringList("bans")) {
-                    UUID b = parseUuid(bStr);
-                    if (b != null) {
-                        land.getBannedPlayers().add(b);
-                    }
-                }
-
-                for (String cStr : sec.getStringList("chunks")) {
-                    ChunkKey ck = ChunkKey.parse(cStr);
-                    if (ck != null) {
-                        land.getChunks().add(ck);
-                        chunkIndex.put(ck.encode(), land);
-                    }
-                }
-
-                String spWorld = sec.getString("spawn.world");
-                if (spWorld != null && Bukkit.getWorld(spWorld) != null) {
-                    land.setSpawn(new Location(
-                            Bukkit.getWorld(spWorld),
-                            sec.getDouble("spawn.x"),
-                            sec.getDouble("spawn.y"),
-                            sec.getDouble("spawn.z"),
-                            (float) sec.getDouble("spawn.yaw"),
-                            (float) sec.getDouble("spawn.pitch")
-                    ));
                 }
 
                 ConfigurationSection subSec = sec.getConfigurationSection("subareas");
                 if (subSec != null) {
-                    for (String sName : subSec.getKeys(false)) {
-                        ConfigurationSection sCfg = subSec.getConfigurationSection(sName);
-                        if (sCfg == null) {
-                            continue;
-                        }
+                    for (String sKey : subSec.getKeys(false)) {
+                        ConfigurationSection s = subSec.getConfigurationSection(sKey);
+                        if (s == null) continue;
                         Set<UUID> trusted = ConcurrentHashMap.newKeySet();
-                        for (String tStr : sCfg.getStringList("trusted")) {
+                        for (String tStr : s.getStringList("trusted")) {
                             UUID tu = parseUuid(tStr);
-                            if (tu != null) {
-                                trusted.add(tu);
-                            }
+                            if (tu != null) trusted.add(tu);
                         }
-                        SubArea sub = new SubArea(
-                                sName,
-                                sCfg.getString("world", "world"),
-                                sCfg.getInt("min-x"), sCfg.getInt("min-y"), sCfg.getInt("min-z"),
-                                sCfg.getInt("max-x"), sCfg.getInt("max-y"), sCfg.getInt("max-z"),
-                                trusted
-                        );
-                        land.getSubAreas().put(sName.toLowerCase(Locale.ROOT), sub);
+                        land.getSubAreas().put(sKey.toLowerCase(Locale.ROOT), new SubArea(
+                                sKey, s.getString("world", "world"),
+                                s.getInt("min-x"), s.getInt("min-y"), s.getInt("min-z"),
+                                s.getInt("max-x"), s.getInt("max-y"), s.getInt("max-z"), trusted
+                        ));
                     }
                 }
 
-                landsByName.put(land.getName().toLowerCase(Locale.ROOT), land);
+                applyDefaultFlags(land);
+                landsByName.put(name.toLowerCase(Locale.ROOT), land);
             }
         }
 
         ConfigurationSection natSec = landsStore.getConfigurationSection("nations");
         if (natSec != null) {
-            for (String nKey : natSec.getKeys(false)) {
-                ConfigurationSection sec = natSec.getConfigurationSection(nKey);
-                if (sec == null) {
-                    continue;
-                }
-                NationData nd = new NationData(sec.getString("name", nKey), parseUuid(sec.getString("leader")));
+            for (String key : natSec.getKeys(false)) {
+                ConfigurationSection sec = natSec.getConfigurationSection(key);
+                if (sec == null) continue;
+                String name = sec.getString("name", key);
+                UUID leader = parseUuid(sec.getString("leader"));
+                NationData nd = new NationData(name, leader);
                 nd.getMemberLands().addAll(sec.getStringList("lands"));
                 nd.getAllies().addAll(sec.getStringList("allies"));
                 nd.getEnemies().addAll(sec.getStringList("enemies"));
-                nations.put(nd.getName().toLowerCase(Locale.ROOT), nd);
+                nations.put(name.toLowerCase(Locale.ROOT), nd);
             }
         }
     }
 
     public void saveAll() {
-        if (landsStore == null || landsFile == null) {
-            return;
-        }
+        if (landsStore == null || landsFile == null) return;
         landsStore.set("lands", null);
         landsStore.set("nations", null);
 
@@ -453,9 +360,7 @@ public final class LandsManager {
             landsStore.set(base + ".nation", land.getNationName());
 
             List<String> chunkList = new ArrayList<>();
-            for (ChunkKey ck : land.getChunks()) {
-                chunkList.add(ck.encode());
-            }
+            for (ChunkKey ck : land.getChunks()) chunkList.add(ck.encode());
             landsStore.set(base + ".chunks", chunkList);
 
             for (Map.Entry<UUID, String> m : land.getMemberRoles().entrySet()) {
@@ -463,9 +368,7 @@ public final class LandsManager {
             }
 
             List<String> banList = new ArrayList<>();
-            for (UUID b : land.getBannedPlayers()) {
-                banList.add(b.toString());
-            }
+            for (UUID b : land.getBannedPlayers()) banList.add(b.toString());
             landsStore.set(base + ".bans", banList);
 
             for (Map.Entry<String, Map<String, Boolean>> rf : land.getRoleFlags().entrySet()) {
@@ -497,9 +400,7 @@ public final class LandsManager {
                 landsStore.set(sBase + ".max-y", sub.maxY());
                 landsStore.set(sBase + ".max-z", sub.maxZ());
                 List<String> tList = new ArrayList<>();
-                for (UUID tu : sub.trusted()) {
-                    tList.add(tu.toString());
-                }
+                for (UUID tu : sub.trusted()) tList.add(tu.toString());
                 landsStore.set(sBase + ".trusted", tList);
             }
         }
@@ -510,112 +411,4 @@ public final class LandsManager {
             landsStore.set(nBase + ".leader", nd.getCapitalLandOwner() != null ? nd.getCapitalLandOwner().toString() : null);
             landsStore.set(nBase + ".lands", new ArrayList<>(nd.getMemberLands()));
             landsStore.set(nBase + ".allies", new ArrayList<>(nd.getAllies()));
-            landsStore.set(nBase + ".enemies", new ArrayList<>(nd.getEnemies()));
-        }
-
-             try {
-            landsStore.save(landsFile);
-        } catch (IOException ex) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save lands.yml", ex);
-        }
-    }
-
-    public LandData getLandByName(String name) {
-        if (name == null) {
-            return null;
-        }
-        return landsByName.get(name.toLowerCase(Locale.ROOT));
-    }
-
-    public LandData getLandAt(Location loc) {
-        if (loc == null || loc.getWorld() == null) {
-            return null;
-        }
-        ChunkKey target = ChunkKey.fromChunk(loc.getWorld().getName(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
-        for (LandData land : landsByName.values()) {
-            if (land.getChunks().contains(target)) {
-                return land;
-            }
-        }
-        return null;
-    }
-
-    public LandData getPrimaryLandOf(UUID playerId) {
-        if (playerId == null) {
-            return null;
-        }
-        for (LandData land : landsByName.values()) {
-            if (playerId.equals(land.getOwnerId())) {
-                return land;
-            }
-        }
-        return null;
-    }
-
-    public List<LandData> getLandsOf(UUID playerId) {
-        List<LandData> result = new ArrayList<>();
-        if (playerId == null) {
-            return result;
-        }
-        for (LandData land : landsByName.values()) {
-            if (playerId.equals(land.getOwnerId()) || land.getMemberRoles().containsKey(playerId)) {
-                result.add(land);
-            }
-        }
-        return result;
-    }
-
-    public NationData getNationByName(String name) {
-        if (name == null) {
-            return null;
-        }
-        return nations.get(name.toLowerCase(Locale.ROOT));
-    }
-
-    public NationData getNationOfLand(LandData land) {
-        if (land == null || land.getNationName() == null) {
-            return null;
-        }
-        return getNationByName(land.getNationName());
-    }
-
-    public Collection<LandData> getAllLands() {
-        return landsByName.values();
-    }
-
-    public Map<String, NationData> getNations() {
-        return nations;
-    }
-
-    public Map<String, ActiveWar> getActiveWars() {
-        return activeWars;
-    }
-
-    public Map<UUID, Location> getSelPos1() {
-        return selPos1;
-    }
-
-    public Map<UUID, Location> getSelPos2() {
-        return selPos2;
-    }
-
-    public Map<UUID, String> getPendingInvites() {
-        return pendingInvites;
-    }
-
-    public Map<UUID, String> getPendingNationInvites() {
-        return pendingNationInvites;
-    }
-
-    private UUID parseUuid(String str) {
-        if (str == null || str.isBlank()) {
-            return null;
-        }
-        try {
-            return UUID.fromString(str);
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
-    }
-}
-
+            l
