@@ -412,3 +412,73 @@ public final class LandsManager {
             landsStore.set(nBase + ".lands", new ArrayList<>(nd.getMemberLands()));
             landsStore.set(nBase + ".allies", new ArrayList<>(nd.getAllies()));
             l
+                            landsStore.set(nBase + ".enemies", new ArrayList<>(nd.getEnemies()));
+        }
+
+        try {
+            landsStore.save(landsFile);
+        } catch (IOException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Could not save lands_data.yml", ex);
+        }
+    }
+
+    public LandData getLandByName(String name) {
+        if (name == null) return null;
+        return landsByName.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public LandData getLandAt(Location loc) {
+        if (loc == null || loc.getWorld() == null) return null;
+        ChunkKey target = ChunkKey.fromChunk(loc.getWorld().getName(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4);
+        for (LandData land : landsByName.values()) {
+            if (land.getChunks().contains(target)) return land;
+        }
+        return null;
+    }
+
+    public LandData getPrimaryLandOf(UUID playerId) {
+        if (playerId == null) return null;
+        for (LandData land : landsByName.values()) {
+            if (playerId.equals(land.getOwnerId())) return land;
+        }
+        return null;
+    }
+
+    public List<LandData> getLandsOf(UUID playerId) {
+        List<LandData> result = new ArrayList<>();
+        if (playerId == null) return result;
+        for (LandData land : landsByName.values()) {
+            if (playerId.equals(land.getOwnerId()) || land.getMemberRoles().containsKey(playerId)) result.add(land);
+        }
+        return result;
+    }
+
+    public NationData getNationByName(String name) {
+        if (name == null) return null;
+        return nations.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public NationData getNationOfLand(LandData land) {
+        if (land == null || land.getNationName() == null) return null;
+        return getNationByName(land.getNationName());
+    }
+
+    public Collection<LandData> getAllLands() { return landsByName.values(); }
+    public Map<String, NationData> getNations() { return nations; }
+    public Map<String, ActiveWar> getActiveWars() { return activeWars; }
+    public Map<UUID, Location> getSelPos1() { return selPos1; }
+    public Map<UUID, Location> getSelPos2() { return selPos2; }
+    public Map<UUID, String> getPendingInvites() { return pendingInvites; }
+    public Map<UUID, String> getPendingNationInvites() { return pendingNationInvites; }
+    public Set<UUID> getAutoClaimPlayers() { return autoClaimPlayers; }
+    public Set<UUID> getLandChatPlayers() { return landChatPlayers; }
+
+    private UUID parseUuid(String str) {
+        if (str == null || str.isBlank()) return null;
+        try {
+            return UUID.fromString(str);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+}
