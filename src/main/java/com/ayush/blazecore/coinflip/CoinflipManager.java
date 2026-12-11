@@ -1,5 +1,3 @@
-package com.ayush.blazecore.coinflip.CoinflipManager;
-
 package com.ayush.blazecore.coinflip;
 
 import com.ayush.blazecore.BlazeCorePlugin;
@@ -142,5 +140,5 @@ public final class CoinflipManager {
     public List<CoinflipBet> getActiveBets() {
         return new ArrayList<>(activeBets.values());
     }
-          }
-          
+                                                        }
+            
