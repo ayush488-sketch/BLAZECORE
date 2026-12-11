@@ -88,11 +88,21 @@ public final class LeaderboardManager {
                 sender.sendMessage(configManager.getMessage("player-only", "&cOnly players can use this command."));
                 return true;
             }
-            if (args.length >= 1 && "leaderboard".equalsIgnoreCase(args[0])) {
+            if (args.length == 0) {
+                player.sendMessage(ConfigManager.color("&6Your Level: &e" + dataManager.getLevel(player.getUniqueId())));
+                return true;
+            }
+            if ("leaderboard".equalsIgnoreCase(args[0])) {
                 sendLevelLeaderboard(player);
                 return true;
             }
-            player.sendMessage(ConfigManager.color("&6Your Level: &e" + dataManager.getLevel(player.getUniqueId()) + " &7(Use &f/level leaderboard&7)"));
+            OfflinePlayer target = findPlayer(args[0]);
+            if (target == null) {
+                player.sendMessage(configManager.getMessage("player-not-found", "&cPlayer not found."));
+                return true;
+            }
+            player.sendMessage(ConfigManager.color("&6Level for &e" + dataManager.getPlayerName(target.getUniqueId())
+                    + "&6: &e" + dataManager.getLevel(target.getUniqueId())));
             return true;
         };
     }
@@ -119,14 +129,33 @@ public final class LeaderboardManager {
                 sender.sendMessage(configManager.getMessage("player-only", "&cOnly players can use this command."));
                 return true;
             }
-            if (args.length >= 1 && "leaderboard".equalsIgnoreCase(args[0])) {
+                              if (args.length == 0) {
+                                  UUID id = player.getUniqueId();
+                                  player.sendMessage(ConfigManager.color("&6Killstreak: &e" + dataManager.getKillstreak(id)
+                                          + " &7(Best: &c" + dataManager.getBestKillstreak(id) + "&7)"));
+                                  return true;
+                              }
+                              if ("leaderboard".equalsIgnoreCase(args[0])) {
                 sendKillstreakLeaderboard(player);
                 return true;
             }
-            UUID id = player.getUniqueId();
-            player.sendMessage(ConfigManager.color("&6Killstreak: &e" + dataManager.getKillstreak(id) + " &7(Best: &c" + dataManager.getBestKillstreak(id) + "&7 | Use &f/killstreak leaderboard&7)"));
+                              OfflinePlayer target = findPlayer(args[0]);
+                              if (target == null) {
+                                  player.sendMessage(configManager.getMessage("player-not-found", "&cPlayer not found."));
+                                  return true;
+                              }
+                              UUID id = target.getUniqueId();
+                              player.sendMessage(ConfigManager.color("&6Killstreak for &e" + dataManager.getPlayerName(id)
+                                      + "&6: &e" + dataManager.getKillstreak(id) + " &7(Best: &c" + dataManager.getBestKillstreak(id) + "&7)"));
             return true;
         };
     }
+
+                      private OfflinePlayer findPlayer(String name) {
+                          Player online = Bukkit.getPlayerExact(name);
+                          if (online != null) return online;
+                          OfflinePlayer offline = Bukkit.getOfflinePlayer(name);
+                          return offline.hasPlayedBefore() ? offline : null;
+                      }
                   }
              

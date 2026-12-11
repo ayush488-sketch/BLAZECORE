@@ -6,8 +6,8 @@
 global:
   enabled: true
   check-interval-ticks: 20
-  default-shards-per-reward: 5
-  default-reward-interval-seconds: 120
+  default-shards-per-reward: 1
+  default-reward-interval-seconds: 60
   particle-type: "HAPPY_VILLAGER"
   particle-count: 4
   block-non-afk-commands: false
@@ -21,7 +21,7 @@ global:
     - "/settings"
 
 wand:
-  material: "BLAZE_ROD"
+  material: "GOLDEN_AXE"
   display-name: "&6&lAFK ZONE WAND"
   lore:
     - "&7Left-Click block: &aSet Position 1"

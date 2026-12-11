@@ -132,6 +132,14 @@ public final class PlayerDataManager {
         allUuids.addAll(playtimeSeconds.keySet());
         allUuids.addAll(kills.keySet());
         allUuids.addAll(deaths.keySet());
+        allUuids.addAll(killstreak.keySet());
+        allUuids.addAll(bestKillstreak.keySet());
+        allUuids.addAll(lastDailyShardClaim.keySet());
+        allUuids.addAll(lastDailyRewardClaim.keySet());
+        allUuids.addAll(dailyStreak.keySet());
+        allUuids.addAll(lastMedelClaim.keySet());
+        allUuids.addAll(completedQuests.keySet());
+        allUuids.addAll(claimedPlaytimeTiers.keySet());
         allUuids.addAll(playerSettings.keySet());
 
         for (UUID uuid : allUuids) {
@@ -204,8 +212,9 @@ public final class PlayerDataManager {
     public int getLevel(UUID uuid) {
         double hours = getPlaytimeSeconds(uuid) / 3600.0;
         int maxLevel = Math.max(1, plugin.getConfig().getInt("levels.max-level", 200));
-        double hoursPerLevel = Math.max(0.1, plugin.getConfig().getDouble("levels.hours-per-level", 2.5));
-        int calculated = (int) Math.floor(hours / hoursPerLevel) + 1;
+        double firstLevelHours = Math.max(0.01, plugin.getConfig().getDouble("levels.first-level-hours", 1.0));
+        if (hours < firstLevelHours) return 0;
+        int calculated = (int) Math.floor(Math.log(hours / firstLevelHours) / Math.log(2.0)) + 1;
         return Math.min(maxLevel, Math.max(1, calculated));
     }
 

@@ -67,6 +67,16 @@ public final class RewardsManager implements Listener {
         Inventory inv = Bukkit.createInventory(null, 27, title);
 
         UUID uuid = player.getUniqueId();
+        long cooldownMs = Math.max(1L, plugin.getConfig().getLong("daily-rewards.cooldown-hours", 24L)) * 3600_000L;
+        long elapsed = System.currentTimeMillis() - dataManager.getLastDailyRewardClaim(uuid);
+        if (elapsed < cooldownMs) {
+            long remSec = (cooldownMs - elapsed) / 1000L;
+            ItemStack unavailable = createButton(Material.GRAY_STAINED_GLASS_PANE, "&cNo more daily rewards",
+                    "&7Available in: &e" + formatDuration(remSec));
+            inv.setItem(13, unavailable);
+            player.openInventory(inv);
+            return;
+        }
         int nextDay = (dataManager.getDailyStreak(uuid) % 7) + 1;
         double money = plugin.getConfig().getDouble("daily-rewards.money", 10000.0);
         int xpLevels = plugin.getConfig().getInt("daily-rewards.xp-levels", 30);
@@ -325,6 +335,39 @@ public final class RewardsManager implements Listener {
 
     public CommandExecutor dailyRewardsCommand() {
         return (sender, cmd, label, args) -> {
+            if (args.length > 0) {
+                switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "help" -> {
+                        sender.sendMessage(ConfigManager.color("&6&lDAILY REWARDS COMMANDS"));
+                        sender.sendMessage(ConfigManager.color("&e/dailyrewards &7- Open rewards"));
+                        sender.sendMessage(ConfigManager.color("&e/dailyrewards help &7- Show this help"));
+                        sender.sendMessage(ConfigManager.color("&e/dailyrewards reload &7- Reload config (operators)"));
+                        sender.sendMessage(ConfigManager.color("&e/dailyrewards version &7- Show version (operators)"));
+                        return true;
+                    }
+                    case "reload" -> {
+                        if (!sender.isOp() && !sender.hasPermission("blazecore.dailyrewards.admin")) {
+                            sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                            return true;
+                        }
+                        configManager.loadAll();
+                        sender.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
+                        return true;
+                    }
+                    case "version", "ver" -> {
+                        if (!sender.isOp() && !sender.hasPermission("blazecore.dailyrewards.admin")) {
+                            sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                            return true;
+                        }
+                        sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+                        return true;
+                    }
+                    default -> {
+                        sender.sendMessage(ConfigManager.color("&cUnknown subcommand. Use &e/dailyrewards help&c."));
+                        return true;
+                    }
+                }
+            }
             if (!(sender instanceof Player player)) {
                 sender.sendMessage(configManager.getMessage("player-only", "&cOnly players can use this command."));
                 return true;
@@ -332,6 +375,21 @@ public final class RewardsManager implements Listener {
             openDailyRewardsGui(player);
             return true;
         };
+    }
+
+    private ItemStack createButton(Material material, String name, String... loreLines) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(ConfigManager.color(name));
+            List<String> lore = new ArrayList<>();
+            for (String line : loreLines) {
+                lore.add(ConfigManager.color(line));
+            }
+            meta.setLore(lore);
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     public CommandExecutor playtimeRewardsCommand() {

@@ -30,6 +30,8 @@ import java.util.*;
 
 public final class SpecialWeaponsAndSellwand implements Listener {
 
+    private record WeaponSpec(Material material, String displayName, String theme, Map<Enchantment, Integer> enchants) {}
+
     private final BlazeCorePlugin plugin;
     private final ConfigManager configManager;
     private final NamespacedKey wandLevelKey;
@@ -45,30 +47,67 @@ public final class SpecialWeaponsAndSellwand implements Listener {
     }
 
     public ItemStack createSpecialItem(String type, int amount) {
-        String upper = type == null ? "BLAZE_BLADE" : type.toUpperCase(Locale.ROOT);
-        Material mat = switch (upper) {
-            case "BLAZE_AXE" -> Material.NETHERITE_AXE;
-            case "BLAZE_HELMET" -> Material.NETHERITE_HELMET;
-            case "BLAZE_CHESTPLATE" -> Material.NETHERITE_CHESTPLATE;
-            case "BLAZE_LEGGINGS" -> Material.NETHERITE_LEGGINGS;
-            case "BLAZE_BOOTS" -> Material.NETHERITE_BOOTS;
-            default -> Material.NETHERITE_SWORD;
-        };
-        ItemStack stack = new ItemStack(mat, Math.max(1, amount));
+        WeaponSpec spec = getWeaponSpec(type);
+        if (spec == null) return null;
+        ItemStack stack = new ItemStack(spec.material(), Math.max(1, amount));
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(ConfigManager.color("&6&l" + upper.replace('_', ' ')));
-            meta.setLore(List.of(ConfigManager.color("&7BLAZECORE Special Gear"), ConfigManager.color("&eForged for SMP Warriors")));
-            if (mat.name().endsWith("_SWORD") || mat.name().endsWith("_AXE")) {
-                meta.addEnchant(Enchantment.SHARPNESS, 6, true);
-                meta.addEnchant(Enchantment.UNBREAKING, 5, true);
-            } else {
-                meta.addEnchant(Enchantment.PROTECTION, 5, true);
-                meta.addEnchant(Enchantment.UNBREAKING, 5, true);
-            }
+            meta.setDisplayName(ConfigManager.color(spec.displayName()));
+            meta.setLore(List.of(ConfigManager.color("&7" + spec.theme()), ConfigManager.color("&dBLAZECORE Special Gear")));
+            spec.enchants().forEach((enchantment, level) -> meta.addEnchant(enchantment, level, true));
             stack.setItemMeta(meta);
         }
         return stack;
+    }
+
+    private WeaponSpec getWeaponSpec(String type) {
+        String key = type == null ? "" : type.toUpperCase(Locale.ROOT).replace("'", "").replace(' ', '_');
+        int ten = 10;
+        return switch (key) {
+            case "THE_INFERNO_BLADE", "INFERNO_BLADE" -> new WeaponSpec(Material.NETHERITE_SWORD,
+                    "&c&lTHE INFERNO BLADE", "A blade born in fire", Map.of(
+                    Enchantment.SHARPNESS, ten, Enchantment.FIRE_ASPECT, ten, Enchantment.UNBREAKING, ten,
+                    Enchantment.MENDING, 1, Enchantment.SWEEPING_EDGE, ten));
+            case "DRAGONS_WRAITH" -> new WeaponSpec(Material.NETHERITE_AXE,
+                    "&5&lDRAGON'S WRAITH", "Mythic dragon-forged axe", Map.of(
+                    Enchantment.SHARPNESS, ten, Enchantment.EFFICIENCY, ten, Enchantment.UNBREAKING, ten,
+                    Enchantment.MENDING, 1));
+            case "STARFALL" -> new WeaponSpec(Material.BOW,
+                    "&b&lSTARFALL", "A bow that commands the stars", Map.of(
+                    Enchantment.POWER, ten, Enchantment.PUNCH, ten, Enchantment.FLAME, ten,
+                    Enchantment.UNBREAKING, ten, Enchantment.INFINITY, 1));
+            case "OCEANS_WRAITH" -> new WeaponSpec(Material.TRIDENT,
+                    "&3&lOCEAN'S WRAITH", "A weapon of the deep", Map.of(
+                    Enchantment.IMPALING, ten, Enchantment.LOYALTY, ten, Enchantment.CHANNELING, 1,
+                    Enchantment.UNBREAKING, ten, Enchantment.MENDING, 1));
+            case "THE_DESTROYER_AXE", "DESTROYER_AXE" -> new WeaponSpec(Material.NETHERITE_AXE,
+                    "&4&lTHE DESTROYER AXE", "An axe built for domination", Map.of(
+                    Enchantment.SHARPNESS, ten, Enchantment.EFFICIENCY, ten, Enchantment.UNBREAKING, ten,
+                    Enchantment.MENDING, 1));
+            case "THE_FROSTBITE_DIGGER", "FROSTBITE_DIGGER" -> new WeaponSpec(Material.NETHERITE_SHOVEL,
+                    "&b&lTHE FROSTBITE DIGGER", "A shovel forged in frozen lands", Map.of(
+                    Enchantment.EFFICIENCY, ten, Enchantment.SILK_TOUCH, ten, Enchantment.UNBREAKING, ten,
+                    Enchantment.MENDING, 1));
+            case "THE_MOLTEN_PICKAXE", "MOLTEN_PICKAXE" -> new WeaponSpec(Material.NETHERITE_PICKAXE,
+                    "&6&lTHE MOLTEN PICKAXE", "A mining tool forged in lava", Map.of(
+                    Enchantment.EFFICIENCY, ten, Enchantment.FORTUNE, ten, Enchantment.UNBREAKING, ten,
+                    Enchantment.MENDING, 1));
+            case "INFERNO_HELMET" -> armorSpec(Material.NETHERITE_HELMET, "INFERNO HELMET", ten);
+            case "INFERNO_CHESTPLATE" -> armorSpec(Material.NETHERITE_CHESTPLATE, "INFERNO CHESTPLATE", ten);
+            case "INFERNO_LEGGINGS" -> armorSpec(Material.NETHERITE_LEGGINGS, "INFERNO LEGGINGS", ten);
+            case "INFERNO_BOOTS" -> armorSpec(Material.NETHERITE_BOOTS, "INFERNO BOOTS", ten);
+            case "KNIGHTFALL" -> new WeaponSpec(Material.MACE,
+                    "&4&lKNIGHTFALL", "A mace that dominates the battlefield", Map.of(
+                    Enchantment.DENSITY, ten, Enchantment.WIND_BURST, ten, Enchantment.BREACH, ten,
+                    Enchantment.UNBREAKING, ten, Enchantment.MENDING, 1));
+            default -> null;
+        };
+    }
+
+    private WeaponSpec armorSpec(Material material, String name, int level) {
+        return new WeaponSpec(material, "&c&l" + name, "Inferno armor set", Map.of(
+                Enchantment.PROTECTION, level, Enchantment.FIRE_PROTECTION, level,
+                Enchantment.UNBREAKING, level, Enchantment.MENDING, 1, Enchantment.THORNS, level));
     }
 
     public ItemStack createNonStackableSellwand(int level) {
@@ -204,7 +243,15 @@ public final class SpecialWeaponsAndSellwand implements Listener {
                 } catch (NumberFormatException ignored) {
                 }
             }
-            target.getInventory().addItem(createSpecialItem(args[2], amt));
+            ItemStack item = createSpecialItem(args[2], amt);
+            if (item == null) {
+                sender.sendMessage(ConfigManager.color("&cUnknown item type. Use one of the configured special weapon names."));
+                return true;
+            }
+            Map<Integer, ItemStack> overflow = target.getInventory().addItem(item);
+            for (ItemStack leftover : overflow.values()) {
+                target.getWorld().dropItemNaturally(target.getLocation(), leftover);
+            }
             sender.sendMessage(ConfigManager.color("&aGiven &e" + amt + "x " + args[2] + " &ato &f" + target.getName()));
             return true;
         };

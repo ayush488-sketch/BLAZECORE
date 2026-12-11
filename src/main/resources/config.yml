@@ -79,8 +79,8 @@ enderchest:
 # ------------------------------------------------------------------------------
 afk-zones:
   enabled: true
-  default-shard-interval-seconds: 120
-  default-shards-per-tick: 5
+  default-shard-interval-seconds: 60
+  default-shards-per-tick: 1
   particle-type: "VILLAGER_HAPPY"
   wand-material: "BLAZE_ROD"
   wand-name: "&6&lAFK ZONE SELECTION WAND"
@@ -160,7 +160,7 @@ playtime-rewards:
 # ------------------------------------------------------------------------------
 levels:
   max-level: 200
-  hours-per-level: 2.5
+  first-level-hours: 1.0
 
 killstreak:
   broadcast-every: 5

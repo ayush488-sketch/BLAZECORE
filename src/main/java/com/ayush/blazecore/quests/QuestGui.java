@@ -29,6 +29,10 @@ public final class QuestGui implements Listener {
         this.dataManager = dataManager;
     }
 
+    public void reload() {
+        questManager.generateQuests();
+    }
+
     public void openCategoryMenu(Player player) {
         if (player == null) {
             return;
@@ -77,6 +81,7 @@ public final class QuestGui implements Listener {
                 lore.add(ConfigManager.color("&7ID: &f" + quest.id()));
                 lore.add(ConfigManager.color("&7Progress: &e" + prog + "&7/&f" + quest.targetAmount()));
                 lore.add(ConfigManager.color("&7Money Reward: &6+$" + quest.moneyReward()));
+                lore.add(ConfigManager.color("&7XP Levels: &e+" + quest.xpLevelReward()));
                 lore.add(ConfigManager.color("&7Shard Reward: &b+" + quest.shardReward() + " Shards"));
                 if (quest.serverFirstDragonEgg()) {
                     UUID claimer = dataManager.getFirstDragonEggClaimer(quest.id());

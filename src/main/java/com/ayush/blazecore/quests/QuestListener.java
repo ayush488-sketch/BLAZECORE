@@ -6,6 +6,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.inventory.ItemStack;
@@ -68,4 +69,15 @@ public final class QuestListener implements Listener {
             }
         }
     }
-  }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemPickup(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player player) || event.getItem() == null) {
+            return;
+        }
+        ItemStack stack = event.getItem().getItemStack();
+        if (stack != null && !stack.getType().isAir()) {
+            questManager.handleProgress(player, QuestManager.QuestType.ITEM_PICKUP, stack.getType().name(), stack.getAmount());
+        }
+    }
+}

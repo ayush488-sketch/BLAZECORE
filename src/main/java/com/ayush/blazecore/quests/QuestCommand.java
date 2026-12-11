@@ -40,9 +40,10 @@ public final class QuestCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "help" -> {
                 sender.sendMessage(ConfigManager.color("&6&lBLAZE QUESTS HELP"));
-                sender.sendMessage(ConfigManager.color("&e/quests &7- Open quests GUI"));
-                sender.sendMessage(ConfigManager.color("&e/quests reload &7- Reload quest config"));
-                sender.sendMessage(ConfigManager.color("&e/quests version &7- Show plugin version"));
+                sender.sendMessage(ConfigManager.color("&e/quests &7- Open the quests GUI"));
+                sender.sendMessage(ConfigManager.color("&e/quest help &7- Show this help"));
+                sender.sendMessage(ConfigManager.color("&e/quest reload &7- Reload configuration (operators)"));
+                sender.sendMessage(ConfigManager.color("&e/quest version &7- Show version (operators)"));
             }
             case "reload" -> {
                 if (!sender.hasPermission("blazecore.quests.admin") && !sender.hasPermission("blazecore.admin")) {
@@ -50,9 +51,16 @@ public final class QuestCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 configManager.loadAll();
+                questGui.reload();
                 sender.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
             }
-            case "version" -> sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+            case "version" -> {
+                if (!sender.isOp() && !sender.hasPermission("blazecore.admin")) {
+                    sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                    return true;
+                }
+                sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+            }
             default -> {
                 if (sender instanceof Player player) {
                     questGui.openCategoryMenu(player);

@@ -77,6 +77,9 @@ public final class ShardShopGui implements Listener {
                     List<String> lore = new ArrayList<>();
                     lore.add(ConfigManager.color("&7Cost: &b" + cost + " Shards"));
                     lore.add(ConfigManager.color("&7Your Shards: &e" + dataManager.getShards(player.getUniqueId())));
+                    for (String line : sec.getStringList("lore")) {
+                        lore.add(ConfigManager.color(line));
+                    }
                     if (expiring) {
                         lore.add(ConfigManager.color("&cExpiring Tool: &f" + days + " Days"));
                     }
@@ -119,8 +122,26 @@ public final class ShardShopGui implements Listener {
 
             String spawnerType = sec.getString("spawner-type");
             if (spawnerType != null && !spawnerType.isBlank()) {
-                spawnerManager.addSpawner(player.getUniqueId(), spawnerType, 1);
+                int added = spawnerManager.addSpawner(player.getUniqueId(), spawnerType, 1);
+                if (added == 0) {
+                    dataManager.addShards(player.getUniqueId(), cost);
+                    player.sendMessage(ConfigManager.color("&cYou have reached the spawner limit or this spawner is unavailable. Your shards were refunded."));
+                    return;
+                }
                 player.sendMessage(ConfigManager.color("&aPurchased Virtual Spawner (&e" + spawnerType + "&a)!"));
+                openShop(player);
+                return;
+            }
+
+            String rewardCommand = sec.getString("reward-command");
+            if (rewardCommand != null && !rewardCommand.isBlank()) {
+                String command = rewardCommand.replace("%player%", player.getName()).replace("%amount%", "1");
+                if (!Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command)) {
+                    dataManager.addShards(player.getUniqueId(), cost);
+                    player.sendMessage(ConfigManager.color("&cThe configured reward command failed; your shards were refunded."));
+                    return;
+                }
+                player.sendMessage(ConfigManager.color("&aPurchased &e" + key + " &afor &b" + cost + " Shards&a!"));
                 openShop(player);
                 return;
             }
@@ -144,6 +165,12 @@ public final class ShardShopGui implements Listener {
                         }
                     }
                 }
+                List<String> configuredLore = sec.getStringList("lore");
+                if (!configuredLore.isEmpty()) {
+                    List<String> lore = new ArrayList<>();
+                    for (String line : configuredLore) lore.add(ConfigManager.color(line));
+                    meta.setLore(lore);
+                }
                 if (sec.getBoolean("expiring", false)) {
                     int days = Math.max(1, sec.getInt("duration-days", 7));
                     long expireAt = System.currentTimeMillis() + (days * 86_400_000L);
@@ -155,7 +182,10 @@ public final class ShardShopGui implements Listener {
                 purchased.setItemMeta(meta);
             }
 
-            player.getInventory().addItem(purchased);
+            Map<Integer, ItemStack> overflow = player.getInventory().addItem(purchased);
+            for (ItemStack item : overflow.values()) {
+                player.getWorld().dropItemNaturally(player.getLocation(), item);
+            }
             player.sendMessage(ConfigManager.color("&aSuccessfully purchased &e" + key + " &afor &b" + cost + " Shards&a!"));
             openShop(player);
             return;

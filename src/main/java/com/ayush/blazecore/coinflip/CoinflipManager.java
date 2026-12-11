@@ -24,7 +24,7 @@ public final class CoinflipManager {
     }
 
     public boolean createBet(Player player, double amount) {
-        if (player == null) {
+        if (player == null || !Double.isFinite(amount) || amount <= 0.0) {
             return false;
         }
         double minBet = plugin.getConfig().getDouble("coinflip.min-bet", 100.0);
@@ -45,13 +45,20 @@ public final class CoinflipManager {
             return false;
         }
 
-        econ.withdrawPlayer(player, amount);
+        if (!econ.withdrawPlayer(player, amount).transactionSuccess()) {
+            player.sendMessage(configManager.getMessage("coinflip.withdraw-failed", "%prefix%&cYour bet could not be withdrawn."));
+            return false;
+        }
         UUID betId = UUID.randomUUID();
         CoinflipBet bet = new CoinflipBet(betId, player.getUniqueId(), player.getName(), amount, System.currentTimeMillis());
         activeBets.put(betId, bet);
 
         player.sendMessage(configManager.getMessage("coinflip.created", "%prefix%&aCreated a Coinflip bet of &6$%amount%&a!")
                 .replace("%amount%", String.valueOf(amount)));
+        Bukkit.broadcastMessage(configManager.getMessage("coinflip.broadcast-created",
+                        "&e%player% &ahas created a coinflip of &6$%amount%&a.")
+                .replace("%player%", player.getName())
+                .replace("%amount%", String.format(Locale.US, "%.2f", amount)));
         return true;
     }
 
@@ -68,6 +75,51 @@ public final class CoinflipManager {
             }
         }
         activeBets.clear();
+    }
+
+    public int removePlayerBets(Player player) {
+        if (player == null) return 0;
+        Economy econ = plugin.getEconomy();
+        if (econ == null) {
+            player.sendMessage(ConfigManager.color("&cCoinflips are unavailable because Vault economy is not hooked."));
+            return 0;
+        }
+        int removed = 0;
+        for (CoinflipBet bet : activeBets.values()) {
+            if (!bet.creatorId().equals(player.getUniqueId()) || !activeBets.remove(bet.id(), bet)) {
+                continue;
+            }
+            if (econ.depositPlayer(player, bet.amount()).transactionSuccess()) {
+                removed++;
+            } else {
+                activeBets.putIfAbsent(bet.id(), bet);
+                plugin.getLogger().severe("Could not refund coinflip bet " + bet.id() + " to " + player.getName() + ".");
+            }
+        }
+        return removed;
+    }
+
+    public boolean removeBet(UUID betId, Player creator) {
+        if (betId == null || creator == null) return false;
+        CoinflipBet bet = activeBets.get(betId);
+        if (bet == null || !bet.creatorId().equals(creator.getUniqueId()) || !activeBets.remove(betId, bet)) {
+            return false;
+        }
+        Economy econ = plugin.getEconomy();
+        if (econ == null) {
+            activeBets.putIfAbsent(bet.id(), bet);
+            creator.sendMessage(ConfigManager.color("&cCoinflips are unavailable because Vault economy is not hooked."));
+            return false;
+        }
+        if (!econ.depositPlayer(creator, bet.amount()).transactionSuccess()) {
+            activeBets.putIfAbsent(bet.id(), bet);
+            creator.sendMessage(ConfigManager.color("&cYour coinflip bet could not be refunded; it remains active."));
+            plugin.getLogger().severe("Could not refund coinflip bet " + bet.id() + " to " + creator.getName() + ".");
+            return false;
+        }
+        creator.sendMessage(configManager.getMessage("coinflip.cancelled", "%prefix%&eYour coinflip bet of &6$%amount% &ewas cancelled and refunded.")
+                .replace("%amount%", String.format(Locale.US, "%.2f", bet.amount())));
+        return true;
     }
 
     public CoinflipBet claimBetForMatch(UUID betId, Player challenger) {
@@ -94,7 +146,11 @@ public final class CoinflipManager {
         if (removed == null) {
             return null;
         }
-        econ.withdrawPlayer(challenger, removed.amount());
+        if (!econ.withdrawPlayer(challenger, removed.amount()).transactionSuccess()) {
+            activeBets.putIfAbsent(removed.id(), removed);
+            challenger.sendMessage(configManager.getMessage("coinflip.withdraw-failed", "%prefix%&cYour bet could not be withdrawn."));
+            return null;
+        }
         return removed;
     }
 
@@ -115,30 +171,61 @@ public final class CoinflipManager {
         double payout = totalPot * ((100.0 - taxPercent) / 100.0);
 
         Economy econ = plugin.getEconomy();
-        if (econ != null) {
-            econ.depositPlayer(Bukkit.getOfflinePlayer(winnerId), payout);
+        if (econ == null) {
+            refundMatch(bet, challenger);
+            return;
+        }
+        if (!econ.depositPlayer(Bukkit.getOfflinePlayer(winnerId), payout).transactionSuccess()) {
+            refundMatch(bet, challenger);
+            plugin.getLogger().severe("Could not pay out coinflip " + bet.id() + "; both stakes were refunded.");
+            return;
         }
 
         String broadcast = configManager.getMessage(
                         "coinflip.broadcast-win",
-                        "&6&lCOINFLIP &8» &e%winner% &awon &6$%amount% &afrom &c%loser%&a!")
+                        "&6&lCOINFLIP &8» &e%winner% &awon the coinflip of &6$%bet%&a. Bet: &6$%bet% &7| &aWin: &6$%amount%")
                 .replace("%winner%", winnerName)
                 .replace("%loser%", loserName)
+                .replace("%bet%", String.format(Locale.US, "%.2f", bet.amount()))
+                .replace("%win%", String.format(Locale.US, "%.2f", payout))
                 .replace("%amount%", String.format(Locale.US, "%.2f", payout));
         Bukkit.broadcastMessage(broadcast);
+        Bukkit.broadcastMessage(configManager.getMessage("coinflip.broadcast-loss",
+                        "&e%loser% &chas lost the coinflip of &6$%bet%&c. Bet: &6$%bet% &7| &cLost: &6$%bet%")
+                .replace("%winner%", winnerName)
+                .replace("%loser%", loserName)
+                .replace("%bet%", String.format(Locale.US, "%.2f", bet.amount())));
 
         Player winnerOnline = Bukkit.getPlayer(winnerId);
         if (winnerOnline != null) {
-            winnerOnline.sendMessage(ConfigManager.color("&aYou won the coinflip and received &6$" + String.format(Locale.US, "%.2f", payout) + "&a!"));
+            winnerOnline.sendMessage(configManager.getMessage("coinflip.winner", "%prefix%&aYou won! Congratulations for winning &6$%amount%&a.")
+                    .replace("%amount%", String.format(Locale.US, "%.2f", payout)));
         }
         Player loserOnline = Bukkit.getPlayer(loserId);
         if (loserOnline != null) {
-            loserOnline.sendMessage(ConfigManager.color("&cYou lost the coinflip against &e" + winnerName + "&c."));
+            loserOnline.sendMessage(configManager.getMessage("coinflip.loser", "%prefix%&cYou lost the bet of &6$%amount%&c. Good luck next time!")
+                    .replace("%amount%", String.format(Locale.US, "%.2f", bet.amount())));
         }
     }
 
-    public List<CoinflipBet> getActiveBets() {
-        return new ArrayList<>(activeBets.values());
+    public void refundMatch(CoinflipBet bet, Player challenger) {
+        if (bet == null || challenger == null) return;
+        Economy econ = plugin.getEconomy();
+        if (econ == null) {
+            plugin.getLogger().severe("Could not refund coinflip " + bet.id() + " because Vault economy is unavailable.");
+            return;
+        }
+        boolean creatorRefunded = econ.depositPlayer(Bukkit.getOfflinePlayer(bet.creatorId()), bet.amount()).transactionSuccess();
+        boolean challengerRefunded = econ.depositPlayer(Bukkit.getOfflinePlayer(challenger.getUniqueId()), bet.amount()).transactionSuccess();
+        if (!creatorRefunded || !challengerRefunded) {
+            plugin.getLogger().severe("A coinflip refund failed for bet " + bet.id() + ". Check the Vault economy provider.");
+        }
+        challenger.sendMessage(configManager.getMessage("coinflip.refunded", "%prefix%&eCoinflip cancelled; both bets were refunded."));
     }
-                                                        }
-            
+
+    public List<CoinflipBet> getActiveBets() {
+        List<CoinflipBet> bets = new ArrayList<>(activeBets.values());
+        bets.sort(Comparator.comparingLong(CoinflipBet::createdAt));
+        return bets;
+    }
+}

@@ -108,6 +108,10 @@ public final class AfkZoneManager implements Listener {
         if (player == null || name == null || name.isBlank()) {
             return false;
         }
+        if (!name.matches("[A-Za-z0-9_-]{1,32}")) {
+            player.sendMessage(ConfigManager.color("&cZone names may only contain letters, numbers, underscores, and hyphens (max 32 characters)."));
+            return false;
+        }
         Location p1 = pos1Map.get(player.getUniqueId());
         Location p2 = pos2Map.get(player.getUniqueId());
         if (p1 == null || p2 == null || p1.getWorld() == null || p2.getWorld() == null) {
@@ -196,7 +200,10 @@ public final class AfkZoneManager implements Listener {
             meta.setLore(lore);
             wand.setItemMeta(meta);
         }
-        player.getInventory().addItem(wand);
+        Map<Integer, ItemStack> overflow = player.getInventory().addItem(wand);
+        for (ItemStack item : overflow.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), item);
+        }
         player.sendMessage(configManager.getMessage("afk.wand-given", "%prefix%&aGiven AFK Zone Selection Wand!"));
     }
 

@@ -3,6 +3,7 @@ package com.ayush.blazecore.duels;
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import net.milkbowl.vault.economy.Economy;
+import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.Command;
@@ -12,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
@@ -65,11 +67,19 @@ public final class DuelManager implements CommandExecutor, Listener {
 
         String first = args[0].toLowerCase(Locale.ROOT);
         if ("accept".equals(first)) {
-            acceptDuel(player);
+            acceptDuel(player, args.length > 1 ? args[1] : null);
             return true;
         }
         if ("deny".equals(first)) {
-            DuelInvite inv = pendingInvites.remove(player.getUniqueId());
+            DuelInvite inv = pendingInvites.get(player.getUniqueId());
+            if (inv != null && args.length > 1) {
+                Player challenger = Bukkit.getPlayer(inv.challengerId());
+                if (challenger == null || !challenger.getName().equalsIgnoreCase(args[1])) {
+                    player.sendMessage(ConfigManager.color("&cNo pending duel request from that player."));
+                    return true;
+                }
+            }
+            if (inv != null) pendingInvites.remove(player.getUniqueId(), inv);
             if (inv != null) {
                 Player challenger = Bukkit.getPlayer(inv.challengerId());
                 if (challenger != null) {
@@ -106,6 +116,12 @@ public final class DuelManager implements CommandExecutor, Listener {
                 return true;
             }
         }
+        double minBet = Math.max(0.0, plugin.getConfig().getDouble("duels.min-bet", 0.0));
+        double maxBet = Math.max(minBet, plugin.getConfig().getDouble("duels.max-bet", 500000000.0));
+        if (bet < minBet || bet > maxBet) {
+            player.sendMessage(ConfigManager.color("&cDuel bets must be between &6$" + minBet + " &cand &6$" + maxBet + "&c."));
+            return true;
+        }
 
         long expireSec = Math.max(10L, plugin.getConfig().getLong("duels.request-expire-seconds", 60L));
         pendingInvites.put(target.getUniqueId(), new DuelInvite(player.getUniqueId(), target.getUniqueId(), bet, System.currentTimeMillis() + (expireSec * 1000L)));
@@ -113,14 +129,22 @@ public final class DuelManager implements CommandExecutor, Listener {
         player.sendMessage(configManager.getMessage("duels.sent", "%prefix%&aDuel request sent to &e%target% &7(Bet: &6$%bet%&7)&a.")
                 .replace("%target%", target.getName())
                 .replace("%bet%", String.valueOf(bet)));
-        target.sendMessage(configManager.getMessage("duels.received", "%prefix%&e%sender% &achallenged you to a 1v1 duel! Bet: &6$%bet%&a.")
+        target.sendMessage(configManager.getMessage("duels.received", "%prefix%&e%sender% &achallenged you to a 1v1 duel! Bet: &6$%bet%&a. Type /duel accept %sender% or /duel deny %sender%.")
                 .replace("%sender%", player.getName())
                 .replace("%bet%", String.valueOf(bet)));
         return true;
     }
 
-    private void acceptDuel(Player target) {
-        DuelInvite inv = pendingInvites.remove(target.getUniqueId());
+    private void acceptDuel(Player target, String challengerName) {
+        DuelInvite inv = pendingInvites.get(target.getUniqueId());
+        if (inv != null && challengerName != null) {
+            Player challenger = Bukkit.getPlayer(inv.challengerId());
+            if (challenger == null || !challenger.getName().equalsIgnoreCase(challengerName)) {
+                target.sendMessage(ConfigManager.color("&cNo pending duel request from that player."));
+                return;
+            }
+        }
+        if (inv != null) pendingInvites.remove(target.getUniqueId(), inv);
         if (inv == null || System.currentTimeMillis() > inv.expiresAt()) {
             target.sendMessage(ConfigManager.color("&cNo valid pending duel invite found."));
             return;
@@ -141,8 +165,21 @@ public final class DuelManager implements CommandExecutor, Listener {
                 target.sendMessage(ConfigManager.color("&cOne of the players does not have enough balance for the &6$" + inv.bet() + " &cbet!"));
                 return;
             }
-            econ.withdrawPlayer(challenger, inv.bet());
-            econ.withdrawPlayer(target, inv.bet());
+            EconomyResponse challengerWithdrawal = econ.withdrawPlayer(challenger, inv.bet());
+            if (!challengerWithdrawal.transactionSuccess()) {
+                target.sendMessage(ConfigManager.color("&cThe challenger's bet could not be withdrawn."));
+                challenger.sendMessage(ConfigManager.color("&cYour bet could not be withdrawn."));
+                return;
+            }
+            EconomyResponse targetWithdrawal = econ.withdrawPlayer(target, inv.bet());
+            if (!targetWithdrawal.transactionSuccess()) {
+                EconomyResponse refund = econ.depositPlayer(challenger, inv.bet());
+                if (!refund.transactionSuccess()) {
+                    plugin.getLogger().severe("Could not refund a duel bet to " + challenger.getName() + ".");
+                }
+                target.sendMessage(ConfigManager.color("&cYour bet could not be withdrawn; the duel was cancelled."));
+                return;
+            }
         }
 
         ActiveDuel duel = new ActiveDuel(challenger.getUniqueId(), target.getUniqueId(), inv.bet());
@@ -154,17 +191,32 @@ public final class DuelManager implements CommandExecutor, Listener {
                 .replace("%p2%", target.getName());
         challenger.sendMessage(startedMsg);
         target.sendMessage(startedMsg);
+        target.teleport(challenger.getLocation());
     }
 
     @EventHandler
     public void onDuelDeath(PlayerDeathEvent event) {
         Player loser = event.getEntity();
-        ActiveDuel duel = activeDuels.remove(loser.getUniqueId());
+        ActiveDuel duel = activeDuels.get(loser.getUniqueId());
         if (duel == null) {
             return;
         }
-        UUID winnerId = duel.opponentOf(loser.getUniqueId());
-        activeDuels.remove(winnerId);
+        finishDuel(duel, loser.getUniqueId(), loser.getName());
+    }
+
+    @EventHandler
+    public void onDuelQuit(PlayerQuitEvent event) {
+        Player loser = event.getPlayer();
+        ActiveDuel duel = activeDuels.get(loser.getUniqueId());
+        if (duel != null) {
+            finishDuel(duel, loser.getUniqueId(), loser.getName());
+        }
+    }
+
+    private void finishDuel(ActiveDuel duel, UUID loserId, String loserName) {
+        if (!activeDuels.remove(loserId, duel)) return;
+        UUID winnerId = duel.opponentOf(loserId);
+        activeDuels.remove(winnerId, duel);
 
         String winnerName = Bukkit.getOfflinePlayer(winnerId).getName();
         if (winnerName == null) {
@@ -172,12 +224,16 @@ public final class DuelManager implements CommandExecutor, Listener {
         }
         double totalPrize = duel.bet() * 2.0;
         if (totalPrize > 0 && plugin.getEconomy() != null) {
-            plugin.getEconomy().depositPlayer(Bukkit.getOfflinePlayer(winnerId), totalPrize);
+            EconomyResponse response = plugin.getEconomy().depositPlayer(Bukkit.getOfflinePlayer(winnerId), totalPrize);
+            if (!response.transactionSuccess()) {
+                plugin.getLogger().severe("Could not pay duel winnings to " + winnerName + ".");
+            }
         }
 
-        String winMsg = configManager.getMessage("duels.won", "&6&lDUEL &8» &e%winner% &adefeated &c%loser% &aand won &6$%winnings%&a!")
+        String winMsg = configManager.getMessage("duels.won", "&6&lDUEL COMPLETED! &eWinner: %winner% &cLoser: %loser% &7Bet: $%bet%")
                 .replace("%winner%", winnerName)
-                .replace("%loser%", loser.getName())
+                .replace("%loser%", loserName)
+                .replace("%bet%", String.valueOf(duel.bet()))
                 .replace("%winnings%", String.valueOf(totalPrize));
         Bukkit.broadcastMessage(winMsg);
     }

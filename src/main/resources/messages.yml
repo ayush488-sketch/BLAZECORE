@@ -18,11 +18,18 @@ quests:
 # Coinflip
 coinflip:
   created: "%prefix%&aCreated a Coinflip bet of &6$%amount%&a!"
+  broadcast-created: "&e%player% &ahas created a coinflip of &6$%amount%&a."
   cancelled: "%prefix%&eYour coinflip bet of &6$%amount% &ewas cancelled and refunded."
   removed-all: "%prefix%&aRemoved all active coinflip bets."
+  removed-own: "%prefix%&aRemoved &e%count% &aof your coinflips and refunded your bets."
   insufficient-funds: "%prefix%&cYou need at least &6$%amount% &cfor this coinflip."
   cannot-join-own: "%prefix%&cYou cannot accept your own coinflip bet."
-  broadcast-win: "&6&lCOINFLIP &8» &e%winner% &awon &6$%amount% &afrom &c%loser%&a!"
+  broadcast-win: "&6&lCOINFLIP &8» &e%winner% &ahas won the coinflip of &6$%bet%&a. Bet: &6$%bet% &7| &aWin: &6$%win%"
+  broadcast-loss: "&e%loser% &chas lost the coinflip of &6$%bet%&c. Bet: &6$%bet% &7| &cLost: &6$%bet%"
+  winner: "%prefix%&aYou won! Congratulations for winning &6$%amount%&a."
+  loser: "%prefix%&cYou lost the bet of &6$%amount%&c. Good luck next time!"
+  withdraw-failed: "%prefix%&cYour bet could not be withdrawn."
+  refunded: "%prefix%&eCoinflip cancelled; both bets were refunded."
 
 # AFK Zone & Daily Shards
 afk:
@@ -47,6 +54,7 @@ rewards:
 # Stats, Levels, Killstreak, Info & Announcement
 stats:
   killstreak-broadcast: "&c&lKILLSTREAK &8» &e%player% &fis on a &c&l%streak% &fkillstreak!"
+  level-up: "%prefix%&aCongratulations &e%player%&a, you reached level &6%level%&a!"
   medel-claimed: "%prefix%&aYou claimed your monthly &e2x Skeleton Spawners&a!"
   medel-cooldown: "%prefix%&cYou can claim /medel once every 30 days! Remaining: &e%time%&c."
   announcement-prefix: "&4&lANNOUNCEMENT"
@@ -54,10 +62,10 @@ stats:
 # Duels
 duels:
   sent: "%prefix%&aDuel request sent to &e%target% &7(Bet: &6$%bet%&7)&a."
-  received: "%prefix%&e%sender% &achallenged you to a 1v1 duel! Bet: &6$%bet%&a. Type &e/duel accept &aor &c/duel deny&a."
+  received: "%prefix%&e%sender% &achallenged you to a 1v1 duel! Bet: &6$%bet%&a. Type &e/duel accept %sender% &aor &c/duel deny %sender%&a."
   accepted: "%prefix%&aDuel started between &e%p1% &aand &e%p2%&a!"
   denied: "%prefix%&cDuel request from &e%target% &cwas denied."
-  won: "&6&lDUEL &8» &e%winner% &adefeated &c%loser% &aand won &6$%winnings%&a!"
+  won: "&6&lDUEL COMPLETED! &eWinner: %winner% &cLoser: %loser% &7Bet: $%bet%"
   inside-spawn: "%prefix%&cYou cannot start or accept duels inside spawn protection!"
 
 # Sellwand

@@ -61,13 +61,14 @@ public final class CoinflipCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "remove" -> {
-                if (!sender.hasPermission("blazecore.coinflip.admin") && !sender.hasPermission("blazecore.admin")) {
-                    sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
-                    return true;
-                }
                 if (args.length >= 2 && "all".equalsIgnoreCase(args[1])) {
-                    coinflipManager.removeAllBets(true);
-                    sender.sendMessage(configManager.getMessage("coinflip.removed-all", "%prefix%&aRemoved all active coinflip bets."));
+                    if (!(sender instanceof Player player)) {
+                        sender.sendMessage(configManager.getMessage("player-only", "&cOnly players can execute this command."));
+                        return true;
+                    }
+                    int removed = coinflipManager.removePlayerBets(player);
+                    player.sendMessage(configManager.getMessage("coinflip.removed-own", "%prefix%&aRemoved &e%count% &aof your coinflips and refunded your bets.")
+                            .replace("%count%", String.valueOf(removed)));
                 } else {
                     sender.sendMessage(ConfigManager.color("&eUsage: /" + label + " remove all"));
                 }
@@ -80,7 +81,13 @@ public final class CoinflipCommand implements CommandExecutor, TabCompleter {
                 configManager.loadAll();
                 sender.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
             }
-            case "version" -> sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+            case "version", "ver" -> {
+                if (!sender.isOp() && !sender.hasPermission("blazecore.admin")) {
+                    sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                    return true;
+                }
+                sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+            }
             default -> {
                 if (sender instanceof Player player) {
                     coinflipGui.openMainGui(player);
@@ -93,7 +100,7 @@ public final class CoinflipCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
-            return List.of("create", "remove", "reload", "version");
+            return List.of("create", "remove", "reload", "version", "ver");
         }
         if (args.length == 2 && "remove".equalsIgnoreCase(args[0])) {
             return List.of("all");

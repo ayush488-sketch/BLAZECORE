@@ -12,11 +12,15 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class StatsModule implements Listener {
@@ -25,6 +29,7 @@ public final class StatsModule implements Listener {
     private final ConfigManager configManager;
     private final PlayerDataManager dataManager;
     private final VirtualSpawnerManager spawnerManager;
+    private final Map<UUID, Integer> lastObservedLevel = new HashMap<>();
 
     public StatsModule(BlazeCorePlugin plugin, ConfigManager configManager, PlayerDataManager dataManager, VirtualSpawnerManager spawnerManager) {
         this.plugin = plugin;
@@ -40,11 +45,32 @@ public final class StatsModule implements Listener {
             public void run() {
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     if (p != null && p.isOnline()) {
-                        dataManager.addPlaytimeSeconds(p.getUniqueId(), 1L);
+                        UUID uuid = p.getUniqueId();
+                        int before = dataManager.getLevel(uuid);
+                        dataManager.addPlaytimeSeconds(uuid, 1L);
+                        int after = dataManager.getLevel(uuid);
+                        Integer previous = lastObservedLevel.put(uuid, after);
+                        if (previous != null && after > previous) {
+                            p.sendMessage(configManager.getMessage("stats.level-up",
+                                            "%prefix%&aCongratulations &e%player%&a, you reached level &6%level%&a!")
+                                    .replace("%player%", p.getName())
+                                    .replace("%level%", String.valueOf(after)));
+                        } else if (previous == null && after > before) {
+                            p.sendMessage(configManager.getMessage("stats.level-up",
+                                            "%prefix%&aCongratulations &e%player%&a, you reached level &6%level%&a!")
+                                    .replace("%player%", p.getName())
+                                    .replace("%level%", String.valueOf(after)));
+                        }
                     }
                 }
             }
         }.runTaskTimer(plugin, 20L, 20L);
+    }
+
+    @EventHandler
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        lastObservedLevel.put(player.getUniqueId(), dataManager.getLevel(player.getUniqueId()));
     }
 
     @EventHandler
@@ -76,7 +102,10 @@ public final class StatsModule implements Listener {
         inv.setItem(10, infoCard(Material.EXPERIENCE_BOTTLE, "&e&lLevel & Playtime", List.of(
                 "&7Level: &a" + dataManager.getLevel(targetUuid),
                 "&7Playtime: &b" + String.format(Locale.US, "%.2f", dataManager.getPlaytimeSeconds(targetUuid) / 3600.0) + "h",
-                "&7Shards: &d" + dataManager.getShards(targetUuid)
+                "&7Shards: &d" + dataManager.getShards(targetUuid),
+                "&7Money: &6$" + (plugin.getEconomy() == null ? "Unavailable"
+                        : String.format(Locale.US, "%.2f", plugin.getEconomy().getBalance(Bukkit.getOfflinePlayer(targetUuid)))),
+                "&7First joined: &f" + getFirstJoined(targetUuid)
         )));
 
         inv.setItem(12, infoCard(Material.DIAMOND_SWORD, "&c&lCombat Stats", List.of(
@@ -91,6 +120,17 @@ public final class StatsModule implements Listener {
         )));
 
         viewer.openInventory(inv);
+    }
+
+    private String getFirstJoined(UUID uuid) {
+        OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(uuid);
+        long firstPlayed = offlinePlayer.getFirstPlayed();
+        if (firstPlayed <= 0L) {
+            return "Unknown";
+        }
+        return DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.ofEpochMilli(firstPlayed));
     }
 
     public void openSettingsGui(Player player) {
@@ -254,8 +294,18 @@ public final class StatsModule implements Listener {
             }
             String spType = plugin.getConfig().getString("medel.spawner-type", "SKELETON");
             int amount = Math.max(1, plugin.getConfig().getInt("medel.spawner-amount", 2));
+            int currentTotal = spawnerManager.getSpawners(uuid).values().stream().mapToInt(Integer::intValue).sum();
+            int maxSpawners = Math.max(1, plugin.getConfig().getInt("spawners.max-per-player", 50));
+            if (currentTotal + amount > maxSpawners) {
+                player.sendMessage(ConfigManager.color("&cYou need space for " + amount + " virtual spawners before claiming this reward."));
+                return true;
+            }
+            int added = spawnerManager.addSpawner(uuid, spType, amount);
+            if (added != amount) {
+                player.sendMessage(ConfigManager.color("&cThe configured spawner reward is unavailable; your cooldown was not used."));
+                return true;
+            }
             dataManager.setLastMedelClaim(uuid, System.currentTimeMillis());
-            spawnerManager.addSpawner(uuid, spType, amount);
             player.sendMessage(configManager.getMessage("stats.medel-claimed", "%prefix%&aYou claimed your monthly &e2x Skeleton Spawners&a!"));
             return true;
         };

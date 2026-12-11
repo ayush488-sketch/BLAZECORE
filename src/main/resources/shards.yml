@@ -1,58 +1,143 @@
-# ==============================================================================
-# BLAZECORE Shard Shop & Custom Expiring Tools Configuration
-# ==============================================================================
-
 shop:
   enabled: true
-  gui-title: "&8&lSHARD SHOP"
+  gui-title: "&8&lAFK SHOP"
   items:
-    expiring-pickaxe:
-      slot: 10
-      material: "NETHERITE_PICKAXE"
-      name: "&b&lSHARD PICKAXE &7(&e7 Days&7)"
+    zombie-spawner:
+      slot: 0
+      material: SPAWNER
+      name: "&2&lZombie Virtual Spawner"
       shard-cost: 300
-      expiring: true
-      duration-days: 7
-      enchants:
-        EFFICIENCY: 6
-        FORTUNE: 4
-        UNBREAKING: 5
-    expiring-sword:
+      spawner-type: ZOMBIE
+    skeleton-spawner:
+      slot: 1
+      material: SPAWNER
+      name: "&f&lSkeleton Virtual Spawner"
+      shard-cost: 400
+      spawner-type: SKELETON
+    creeper-spawner:
+      slot: 2
+      material: SPAWNER
+      name: "&a&lCreeper Virtual Spawner"
+      shard-cost: 550
+      spawner-type: CREEPER
+    vindicator-spawner:
+      slot: 3
+      material: SPAWNER
+      name: "&7&lVindicator Virtual Spawner"
+      shard-cost: 700
+      spawner-type: VINDICATOR
+    evoker-spawner:
+      slot: 4
+      material: SPAWNER
+      name: "&d&lEvoker Virtual Spawner"
+      shard-cost: 1300
+      spawner-type: EVOKER
+    zombified-piglin-spawner:
+      slot: 5
+      material: SPAWNER
+      name: "&6&lZombified Piglin Virtual Spawner"
+      shard-cost: 650
+      spawner-type: ZOMBIFIED_PIGLIN
+    spider-spawner:
+      slot: 6
+      material: SPAWNER
+      name: "&8&lSpider Virtual Spawner"
+      shard-cost: 400
+      spawner-type: SPIDER
+    cave-spider-spawner:
+      slot: 7
+      material: SPAWNER
+      name: "&8&lCave Spider Virtual Spawner"
+      shard-cost: 300
+      spawner-type: CAVE_SPIDER
+    chicken-spawner:
+      slot: 8
+      material: SPAWNER
+      name: "&f&lChicken Virtual Spawner"
+      shard-cost: 200
+      spawner-type: CHICKEN
+    sheep-spawner:
+      slot: 9
+      material: SPAWNER
+      name: "&f&lSheep Virtual Spawner"
+      shard-cost: 200
+      spawner-type: SHEEP
+    cow-spawner:
+      slot: 10
+      material: SPAWNER
+      name: "&6&lCow Virtual Spawner"
+      shard-cost: 200
+      spawner-type: COW
+    enderman-spawner:
+      slot: 11
+      material: SPAWNER
+      name: "&5&lEnderman Virtual Spawner"
+      shard-cost: 1200
+      spawner-type: ENDERMAN
+    piglin-spawner:
       slot: 12
-      material: "NETHERITE_SWORD"
-      name: "&c&lSHARD BLADE &7(&e7 Days&7)"
-      shard-cost: 350
+      material: SPAWNER
+      name: "&6&lPiglin Virtual Spawner"
+      shard-cost: 1000
+      spawner-type: PIGLIN
+    shard-pickaxe:
+      slot: 18
+      material: NETHERITE_PICKAXE
+      name: "&b&lSHARD PICKAXE"
+      shard-cost: 3000
       expiring: true
-      duration-days: 7
+      duration-days: 30
+      lore:
+        - "&7Mines a 3x3 area"
+        - "&cDisabled in PvP combat"
+        - "&7Price: &b3000 shards"
+        - "&7Expires in: &e30 days"
       enchants:
-        SHARPNESS: 6
-        LOOTING: 4
-        UNBREAKING: 5
-    expiring-axe:
-      slot: 14
-      material: "NETHERITE_AXE"
-      name: "&6&lSHARD CLEAVER &7(&e7 Days&7)"
-      shard-cost: 350
+        EFFICIENCY: 5
+        UNBREAKING: 3
+        MENDING: 1
+        FORTUNE: 3
+    shard-axe:
+      slot: 19
+      material: NETHERITE_AXE
+      name: "&6&lSHARD AXE"
+      shard-cost: 2500
       expiring: true
-      duration-days: 7
+      duration-days: 30
+      lore:
+        - "&7Fells a complete tree"
+        - "&7Price: &b2500 shards"
+        - "&7Expires in: &e30 days"
       enchants:
-        EFFICIENCY: 6
+        EFFICIENCY: 5
+        UNBREAKING: 3
+        MENDING: 1
         SHARPNESS: 5
-        UNBREAKING: 5
-    skeleton-spawner-item:
-      slot: 16
-      material: "SPAWNER"
-      name: "&f&lVIRTUAL SKELETON SPAWNER"
-      shard-cost: 250
-      expiring: false
-      duration-days: 0
-      spawner-type: "SKELETON"
-    blaze-spawner-item:
-      slot: 22
-      material: "SPAWNER"
-      name: "&6&lVIRTUAL BLAZE SPAWNER"
-      shard-cost: 750
-      expiring: false
-      duration-days: 0
-      spawner-type: "BLAZE"
-      
+        SILK_TOUCH: 1
+    shard-mace:
+      slot: 20
+      material: MACE
+      name: "&c&lSHARD MACE"
+      shard-cost: 4000
+      expiring: true
+      duration-days: 30
+      lore:
+        - "&7Mending"
+        - "&7Unbreaking IV"
+        - "&7Density VI"
+        - "&7Wind Burst III"
+        - "&7Price: &b4000 shards"
+      enchants:
+        MENDING: 1
+        UNBREAKING: 4
+        DENSITY: 6
+        WIND_BURST: 3
+    afk-key:
+      slot: 26
+      material: TRIPWIRE_HOOK
+      name: "&e&lAFK CRATE KEY"
+      shard-cost: 400
+      lore:
+        - "&7Opens the ExcellentCrates AFK crate"
+        - "&7Price: &b400 shards"
+      reward-command: "crate key give %player% AFK_KEY 1"

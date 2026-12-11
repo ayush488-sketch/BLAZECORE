@@ -5,44 +5,86 @@
 settings:
   enabled: true
   gui-title: "&8&lVIRTUAL SPAWNERS"
-  default-interval-seconds: 60
+  default-interval-seconds: 25
   max-spawners-per-player: 50
 
 types:
   SKELETON:
     display-name: "&f&lSkeleton Virtual Spawner"
     drop-material: "BONE"
-    drop-amount: 4
-    shard-cost: 250
+    drop-amount: 2
+    shard-cost: 400
     money-cost: 15000.0
   ZOMBIE:
     display-name: "&2&lZombie Virtual Spawner"
     drop-material: "ROTTEN_FLESH"
-    drop-amount: 4
-    shard-cost: 200
+    drop-amount: 2
+    shard-cost: 300
     money-cost: 12000.0
   CREEPER:
     display-name: "&a&lCreeper Virtual Spawner"
     drop-material: "GUNPOWDER"
-    drop-amount: 3
-    shard-cost: 400
+    drop-amount: 2
+    shard-cost: 550
     money-cost: 25000.0
   SPIDER:
     display-name: "&8&lSpider Virtual Spawner"
     drop-material: "STRING"
-    drop-amount: 4
-    shard-cost: 220
-    money-cost: 13000.0
-  BLAZE:
-    display-name: "&6&lBlaze Virtual Spawner"
-    drop-material: "BLAZE_ROD"
     drop-amount: 2
-    shard-cost: 750
-    money-cost: 50000.0
-  IRON_GOLEM:
-    display-name: "&f&lIron Golem Virtual Spawner"
-    drop-material: "IRON_INGOT"
-    drop-amount: 3
+    shard-cost: 400
+    money-cost: 13000.0
+  CAVE_SPIDER:
+    display-name: "&8&lCave Spider Virtual Spawner"
+    drop-material: "STRING"
+    drop-amount: 2
+    shard-cost: 300
+    money-cost: 13000.0
+  CHICKEN:
+    display-name: "&f&lChicken Virtual Spawner"
+    drop-material: "CHICKEN"
+    drop-amount: 2
+    shard-cost: 200
+    money-cost: 8000.0
+  SHEEP:
+    display-name: "&f&lSheep Virtual Spawner"
+    drop-material: "MUTTON"
+    drop-amount: 2
+    shard-cost: 200
+    money-cost: 8000.0
+  COW:
+    display-name: "&6&lCow Virtual Spawner"
+    drop-material: "BEEF"
+    drop-amount: 2
+    shard-cost: 200
+    money-cost: 8000.0
+  VINDICATOR:
+    display-name: "&7&lVindicator Virtual Spawner"
+    drop-material: "EMERALD"
+    drop-amount: 1
+    shard-cost: 700
+    money-cost: 35000.0
+  EVOKER:
+    display-name: "&d&lEvoker Virtual Spawner"
+    drop-material: "TOTEM_OF_UNDYING"
+    drop-amount: 1
+    shard-cost: 1300
+    money-cost: 75000.0
+  ZOMBIFIED_PIGLIN:
+    display-name: "&6&lZombified Piglin Virtual Spawner"
+    drop-material: "GOLD_NUGGET"
+    drop-amount: 4
+    shard-cost: 650
+    money-cost: 35000.0
+  ENDERMAN:
+    display-name: "&5&lEnderman Virtual Spawner"
+    drop-material: "ENDER_PEARL"
+    drop-amount: 1
     shard-cost: 1200
-    money-cost: 85000.0
+    money-cost: 65000.0
+  PIGLIN:
+    display-name: "&6&lPiglin Virtual Spawner"
+    drop-material: "GOLD_NUGGET"
+    drop-amount: 3
+    shard-cost: 1000
+    money-cost: 50000.0
     

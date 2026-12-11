@@ -129,11 +129,14 @@ public final class VirtualSpawnerManager {
         }
     }
 
-    public void addSpawner(UUID playerUuid, String typeKey, int amount) {
+    public int addSpawner(UUID playerUuid, String typeKey, int amount) {
         if (playerUuid == null || typeKey == null || amount <= 0) {
-            return;
+            return 0;
         }
         String upper = typeKey.toUpperCase(Locale.ROOT);
+        if (!spawnerTypes.containsKey(upper)) {
+            return 0;
+        }
         int maxAllowed = Math.max(1, plugin.getConfig().getInt("spawners.max-per-player", 50));
         Map<String, Integer> map = playerSpawners.computeIfAbsent(playerUuid, k -> new ConcurrentHashMap<>());
         int currentTotal = map.values().stream().mapToInt(Integer::intValue).sum();
@@ -141,6 +144,7 @@ public final class VirtualSpawnerManager {
         if (allowedToAdd > 0) {
             map.put(upper, map.getOrDefault(upper, 0) + allowedToAdd);
         }
+        return allowedToAdd;
     }
 
     public Map<String, Integer> getSpawners(UUID uuid) {

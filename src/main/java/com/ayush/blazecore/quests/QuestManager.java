@@ -44,7 +44,8 @@ public final class QuestManager {
         MOB_KILL,
         PLAYER_KILL,
         CRAFT_ITEM,
-        FISH_ITEM
+        FISH_ITEM,
+        ITEM_PICKUP
     }
 
     public record QuestEntry(
@@ -55,6 +56,7 @@ public final class QuestManager {
             String targetKey,
             int targetAmount,
             double moneyReward,
+            int xpLevelReward,
             long shardReward,
             boolean serverFirstDragonEgg
     ) {}
@@ -94,6 +96,14 @@ public final class QuestManager {
 
             double money = Math.round((minMoney + ((maxMoney - minMoney) * ((i % 10) / 10.0))) * 100.0) / 100.0;
             long shards = minShards + ((maxShards - minShards) * (i % 10)) / 10L;
+            int xpLevels = switch (rarity) {
+                case EASY -> 1;
+                case MEDIUM -> 2;
+                case HARD -> 5;
+                case EXTREME -> 10;
+                case MYTHIC -> 25;
+                case CHALLENGE -> 50;
+            };
 
             QuestType type;
             String target;
@@ -120,12 +130,19 @@ public final class QuestManager {
                 title = "Mine " + amount + "x " + target.replace('_', ' ');
             }
 
-            boolean firstEgg = (rarity == QuestRarity.CHALLENGE)
-                    && plugin.getConfig().getBoolean("quests.rarities.challenge.first-completion-dragon-egg", true)
-                    && (i <= 24);
+            boolean firstEgg = i == 6
+                    && plugin.getConfig().getBoolean("quests.rarities.challenge.first-completion-dragon-egg", true);
 
             String id = "QUEST_" + String.format(Locale.ROOT, "%04d", i);
-            QuestEntry entry = new QuestEntry(id, title, rarity, type, target, amount, money, shards, firstEgg);
+            if (firstEgg) {
+                type = QuestType.ITEM_PICKUP;
+                target = "DRAGON_EGG";
+                title = "Be the first player to obtain the Dragon Egg";
+                amount = 1;
+                money = 100_000_000.0;
+                xpLevels = 400;
+            }
+            QuestEntry entry = new QuestEntry(id, title, rarity, type, target, amount, money, xpLevels, shards, firstEgg);
             allQuests.add(entry);
             questById.put(id, entry);
         }
@@ -167,6 +184,16 @@ public final class QuestManager {
         if (dataManager.hasCompletedQuest(uuid, quest.id())) {
             return;
         }
+        if (quest.serverFirstDragonEgg() && dataManager.getFirstDragonEggClaimer(quest.id()) != null) {
+            UUID claimer = dataManager.getFirstDragonEggClaimer(quest.id());
+            player.sendMessage(configManager.getMessage("quests.already-claimed-egg",
+                            "%prefix%&cThe Server-First Dragon Egg reward has already been claimed by &f%winner%&c.")
+                    .replace("%winner%", dataManager.getPlayerName(claimer)));
+            return;
+        }
+        if (quest.serverFirstDragonEgg() && !dataManager.claimFirstDragonEgg(quest.id(), uuid)) {
+            return;
+        }
         dataManager.markQuestCompleted(uuid, quest.id());
 
         Economy econ = plugin.getEconomy();
@@ -176,6 +203,9 @@ public final class QuestManager {
         if (quest.shardReward() > 0) {
             dataManager.addShards(uuid, quest.shardReward());
         }
+        if (quest.xpLevelReward() > 0) {
+            player.giveExpLevels(quest.xpLevelReward());
+        }
 
         String msg = configManager.getMessage("quests.completed", "%prefix%&aQuest completed: &e%quest% &7(&6+$%money% &7| &b+%shards% Shards&7)")
                 .replace("%quest%", quest.title())
@@ -183,14 +213,7 @@ public final class QuestManager {
                 .replace("%shards%", String.valueOf(quest.shardReward()));
         player.sendMessage(msg);
 
-        if (quest.serverFirstDragonEgg() && dataManager.claimFirstDragonEgg(quest.id(), uuid)) {
-            ItemStack egg = new ItemStack(Material.DRAGON_EGG, 1);
-            Map<Integer, ItemStack> leftover = player.getInventory().addItem(egg);
-            for (ItemStack item : leftover.values()) {
-                if (item != null) {
-                    player.getWorld().dropItemNaturally(player.getLocation(), item);
-                }
-            }
+        if (quest.serverFirstDragonEgg()) {
             String broadcast = configManager.getMessage(
                             "quests.challenge-first-egg",
                             "&4&l[SERVER FIRST] &d&l%player% &fcompleted Challenge Quest &6%quest% &fand claimed the &5&lDRAGON EGG&f!")

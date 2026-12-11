@@ -76,7 +76,7 @@ public final class AfkZoneCommand implements CommandExecutor, TabCompleter {
                 afkZoneManager.loadZones();
                 sender.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
             }
-            case "version" -> sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
+            case "ver", "version" -> sender.sendMessage(ConfigManager.color("&6BLAZECORE &ev" + plugin.getPluginMeta().getVersion()));
             default -> sender.sendMessage(ConfigManager.color("&cUnknown subcommand. Use &e/afkzone help&c."));
         }
         return true;
@@ -85,7 +85,7 @@ public final class AfkZoneCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
-            return List.of("wand", "create", "delete", "help", "reload", "version");
+            return List.of("wand", "create", "delete", "help", "reload", "ver", "version");
         }
         if (args.length == 2 && "delete".equalsIgnoreCase(args[0])) {
             return new ArrayList<>(afkZoneManager.getZoneNames());
