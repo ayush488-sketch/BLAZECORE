@@ -25,6 +25,16 @@ commands:
     aliases: [cf]
     permission: blazecore.coinflip
 
+  bounty:
+    description: Place, remove, and view player bounties
+    usage: /bounty [add <player> <amount>|remove <player>|reload|version]
+    permission: blazecore.bounty
+
+  kill:
+    description: Open a confirmation menu to kill yourself
+    usage: /kill
+    permission: blazecore.kill
+
   afkzone:
     description: Manage AFK zones and wand
     usage: /afkzone <create|delete|wand|help|reload|version>
@@ -135,6 +145,12 @@ permissions:
     default: true
   blazecore.coinflip.admin:
     default: op
+  blazecore.bounty:
+    default: true
+  blazecore.bounty.admin:
+    default: op
+  blazecore.kill:
+    default: true
   blazecore.afkzone.admin:
     default: op
   blazecore.shardshop:

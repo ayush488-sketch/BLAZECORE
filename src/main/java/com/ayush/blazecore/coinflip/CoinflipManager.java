@@ -23,7 +23,7 @@ public final class CoinflipManager {
         this.configManager = configManager;
     }
 
-    public boolean createBet(Player player, double amount) {
+    public synchronized boolean createBet(Player player, double amount) {
         if (player == null) {
             return false;
         }
@@ -45,7 +45,11 @@ public final class CoinflipManager {
             return false;
         }
 
-        econ.withdrawPlayer(player, amount);
+        var withdrawal = econ.withdrawPlayer(player, amount);
+        if (!withdrawal.transactionSuccess()) {
+            player.sendMessage(ConfigManager.color("&cThe economy could not withdraw your coinflip bet: " + withdrawal.errorMessage));
+            return false;
+        }
         UUID betId = UUID.randomUUID();
         CoinflipBet bet = new CoinflipBet(betId, player.getUniqueId(), player.getName(), amount, System.currentTimeMillis());
         activeBets.put(betId, bet);
@@ -55,7 +59,7 @@ public final class CoinflipManager {
         return true;
     }
 
-    public void removeAllBets(boolean refundCreators) {
+    public synchronized void removeAllBets(boolean refundCreators) {
         Economy econ = plugin.getEconomy();
         for (CoinflipBet bet : activeBets.values()) {
             if (refundCreators && econ != null && bet.creatorId() != null) {
@@ -70,7 +74,7 @@ public final class CoinflipManager {
         activeBets.clear();
     }
 
-    public CoinflipBet claimBetForMatch(UUID betId, Player challenger) {
+    public synchronized CoinflipBet claimBetForMatch(UUID betId, Player challenger) {
         if (betId == null || challenger == null) {
             return null;
         }
@@ -94,7 +98,12 @@ public final class CoinflipManager {
         if (removed == null) {
             return null;
         }
-        econ.withdrawPlayer(challenger, removed.amount());
+        var withdrawal = econ.withdrawPlayer(challenger, removed.amount());
+        if (!withdrawal.transactionSuccess()) {
+            activeBets.putIfAbsent(removed.id(), removed);
+            challenger.sendMessage(ConfigManager.color("&cThe economy could not withdraw your coinflip bet: " + withdrawal.errorMessage));
+            return null;
+        }
         return removed;
     }
 
@@ -116,7 +125,15 @@ public final class CoinflipManager {
 
         Economy econ = plugin.getEconomy();
         if (econ != null) {
-            econ.depositPlayer(Bukkit.getOfflinePlayer(winnerId), payout);
+            var deposit = econ.depositPlayer(Bukkit.getOfflinePlayer(winnerId), payout);
+            if (!deposit.transactionSuccess()) {
+                plugin.getLogger().severe("Could not pay coinflip winnings to " + winnerName + ": " + deposit.errorMessage);
+                Player winner = Bukkit.getPlayer(winnerId);
+                if (winner != null) {
+                    winner.sendMessage(ConfigManager.color("&cYour coinflip payout failed. Please contact an administrator."));
+                }
+                return;
+            }
         }
 
         String broadcast = configManager.getMessage(

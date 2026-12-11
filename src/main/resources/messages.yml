@@ -24,6 +24,29 @@ coinflip:
   cannot-join-own: "%prefix%&cYou cannot accept your own coinflip bet."
   broadcast-win: "&6&lCOINFLIP &8» &e%winner% &awon &6$%amount% &afrom &c%loser%&a!"
 
+bounty:
+  created: "%prefix%&aYou placed a bounty of &6$%amount% &aon &e%target%&a."
+  broadcast-created: "&6&lBOUNTY &8» &e%creator% &ahas placed a bounty of &6$%amount% &aon &c%target%&a!"
+  removed: "%prefix%&aRemoved your bounty on &e%target% &aand refunded &6$%amount%&a."
+  no-bounty-to-remove: "%prefix%&cYou do not have a bounty on &e%target%&c."
+  insufficient-funds: "%prefix%&cYou need &6$%amount% &cto place that bounty."
+  invalid-amount: "%prefix%&cEnter a valid bounty amount of at least &6$%amount%&c."
+  cannot-target-self: "%prefix%&cYou cannot place a bounty on yourself."
+  claimed: "&6&lBOUNTY &8» &e%killer% &aclaimed &6$%amount% &afor defeating &c%target%&a!"
+  gui-empty: "&7There are no active bounties."
+  gui-page: "&7Page &e%page%&7/&e%pages%"
+  reload: "%prefix%&aBounty settings and data reloaded."
+  usage: "%prefix%&eUsage: /bounty [add <player> <amount>|remove <player>|reload|version]"
+
+kill:
+  prompt: "&c&lDo you want to kill yourself?"
+  yes: "&a&lYES"
+  no: "&c&lNO"
+  cancelled: "%prefix%&aSelf-kill cancelled."
+
+combat:
+  shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
+
 # AFK Zone & Daily Shards
 afk:
   entered: "%prefix%&aYou entered an AFK Zone! Earning &b%shards% Shards &aevery &e%seconds%s&a."

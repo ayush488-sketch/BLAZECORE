@@ -1,5 +1,11 @@
 package com.ayush.blazecore;
 
+import com.ayush.blazecore.bounty.BountyCommand;
+import com.ayush.blazecore.bounty.BountyManager;
+import com.ayush.blazecore.coinflip.CoinflipCommand;
+import com.ayush.blazecore.coinflip.CoinflipGui;
+import com.ayush.blazecore.coinflip.CoinflipManager;
+import com.ayush.blazecore.commands.KillCommand;
 import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
 import com.ayush.blazecore.lands.LandsCommand;
@@ -7,8 +13,13 @@ import com.ayush.blazecore.lands.LandsGui;
 import com.ayush.blazecore.lands.LandsListener;
 import com.ayush.blazecore.lands.LandsManager;
 import com.ayush.blazecore.lands.LandsUpkeepTask;
+import com.ayush.blazecore.listeners.CombatShardToolListener;
+import com.ayush.blazecore.shop.ExpiringToolListener;
+import com.ayush.blazecore.shop.ShardShopGui;
+import com.ayush.blazecore.spawners.VirtualSpawnerManager;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -20,6 +31,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private LandsGui landsGui;
     private LandsCommand landsCommand;
     private LandsUpkeepTask landsUpkeepTask;
+    private VirtualSpawnerManager virtualSpawnerManager;
     private Economy economy;
 
     @Override
@@ -29,6 +41,36 @@ public final class BlazeCorePlugin extends JavaPlugin {
 
         this.configManager = new ConfigManager(this);
         this.playerDataManager = new PlayerDataManager(this);
+
+        BountyManager bountyManager = new BountyManager(this, configManager);
+        BountyCommand bountyCommand = new BountyCommand(this, configManager, bountyManager);
+        getServer().getPluginManager().registerEvents(bountyCommand, this);
+        registerCommand("bounty", bountyCommand, bountyCommand);
+
+        CoinflipManager coinflipManager = new CoinflipManager(this, configManager);
+        CoinflipGui coinflipGui = new CoinflipGui(this, coinflipManager);
+        CoinflipCommand coinflipCommand = new CoinflipCommand(this, configManager, coinflipManager, coinflipGui);
+        getServer().getPluginManager().registerEvents(coinflipGui, this);
+        registerCommand("coinflip", coinflipCommand, coinflipCommand);
+
+        KillCommand killCommand = new KillCommand(this, configManager);
+        getServer().getPluginManager().registerEvents(killCommand, this);
+        registerCommand("kill", killCommand, null);
+
+        this.virtualSpawnerManager = new VirtualSpawnerManager(this, configManager);
+        ShardShopGui shardShopGui = new ShardShopGui(this, configManager, playerDataManager, virtualSpawnerManager);
+        getServer().getPluginManager().registerEvents(shardShopGui, this);
+        getServer().getPluginManager().registerEvents(new ExpiringToolListener(this), this);
+        getServer().getPluginManager().registerEvents(new CombatShardToolListener(this), this);
+        registerCommand("shardshop", (sender, command, label, args) -> {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(configManager.getMessage("player-only", "%prefix%&cOnly players can execute this command."));
+                return true;
+            }
+            shardShopGui.openShop(player);
+            return true;
+        }, null);
+
         this.landsManager = new LandsManager(this, configManager);
         this.landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
         this.landsCommand = new LandsCommand(this, configManager, landsManager, landsGui);
@@ -36,10 +78,19 @@ public final class BlazeCorePlugin extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
-        PluginCommand cmd = getCommand("lands");
-        if (cmd != null) {
-            cmd.setExecutor(landsCommand);
-            cmd.setTabCompleter(landsCommand);
+        registerCommand("lands", landsCommand, landsCommand);
+    }
+
+    private void registerCommand(String name, org.bukkit.command.CommandExecutor executor,
+                                 org.bukkit.command.TabCompleter tabCompleter) {
+        PluginCommand command = getCommand(name);
+        if (command == null) {
+            getLogger().severe("Command '" + name + "' is missing from plugin.yml.");
+            return;
+        }
+        command.setExecutor(executor);
+        if (tabCompleter != null) {
+            command.setTabCompleter(tabCompleter);
         }
     }
 
@@ -57,6 +108,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
                 playerDataManager.saveAll();
             } catch (Exception ignored) {
             }
+        }
+        if (virtualSpawnerManager != null) {
+            virtualSpawnerManager.savePlayerSpawners();
         }
     }
 

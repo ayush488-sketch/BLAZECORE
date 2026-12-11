@@ -4,6 +4,7 @@ import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -11,20 +12,22 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.List;
+import java.util.UUID;
 
 public final class CoinflipGui implements Listener {
 
     private final BlazeCorePlugin plugin;
     private final CoinflipManager coinflipManager;
-    private final Map<Integer, UUID> slotToBetId = new HashMap<>();
+    private final NamespacedKey betIdKey;
 
     public CoinflipGui(BlazeCorePlugin plugin, CoinflipManager coinflipManager) {
         this.plugin = plugin;
         this.coinflipManager = coinflipManager;
+        this.betIdKey = new NamespacedKey(plugin, "coinflip_bet_id");
     }
 
     public void openMainGui(Player player) {
@@ -33,25 +36,25 @@ public final class CoinflipGui implements Listener {
         }
         String title = ConfigManager.color(plugin.getConfig().getString("coinflip.gui-title", "&8&lCOINFLIP ARENA"));
         Inventory inv = Bukkit.createInventory(null, 54, title);
-        slotToBetId.clear();
 
         List<CoinflipManager.CoinflipBet> bets = coinflipManager.getActiveBets();
         int maxSlots = 45;
         for (int i = 0; i < Math.min(bets.size(), maxSlots); i++) {
             CoinflipManager.CoinflipBet bet = bets.get(i);
-            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-            ItemMeta rawMeta = head.getItemMeta();
-            if (rawMeta instanceof SkullMeta meta) {
-                meta.setOwningPlayer(Bukkit.getOfflinePlayer(bet.creatorId()));
-                meta.setDisplayName(ConfigManager.color("&e&l" + bet.creatorName()));
-                List<String> lore = new ArrayList<>();
-                lore.add(ConfigManager.color("&7Bet Amount: &6$" + bet.amount()));
-                lore.add(ConfigManager.color("&aClick to accept this coinflip!"));
-                meta.setLore(lore);
-                head.setItemMeta(meta);
+            ItemStack diamond = new ItemStack(Material.DIAMOND);
+            ItemMeta meta = diamond.getItemMeta();
+            if (meta != null) {
+                meta.setDisplayName(ConfigManager.color("&b&l" + bet.creatorName() + "'s Coinflip"));
+                String description = plugin.getConfig().getString("coinflip.gui-description", "&7Click to accept this coinflip!");
+                meta.setLore(List.of(
+                        ConfigManager.color("&7Bet Amount: &6$" + bet.amount()),
+                        ConfigManager.color("&7Created by: &e" + bet.creatorName()),
+                        ConfigManager.color(description)
+                ));
+                meta.getPersistentDataContainer().set(betIdKey, PersistentDataType.STRING, bet.id().toString());
+                diamond.setItemMeta(meta);
             }
-            inv.setItem(i, head);
-            slotToBetId.put(i, bet.id());
+            inv.setItem(i, diamond);
         }
 
         ItemStack refresh = new ItemStack(Material.SUNFLOWER);
@@ -119,12 +122,26 @@ public final class CoinflipGui implements Listener {
         if (title.equals(mainTitle)) {
             event.setCancelled(true);
             int slot = event.getRawSlot();
+            if (slot < 0 || slot >= event.getView().getTopInventory().getSize()) {
+                return;
+            }
             if (slot == 49) {
                 openMainGui(player);
                 return;
             }
-            UUID betId = slotToBetId.get(slot);
-            if (betId != null) {
+            ItemStack clicked = event.getCurrentItem();
+            if (clicked != null && clicked.hasItemMeta() && clicked.getItemMeta() != null) {
+                String betIdValue = clicked.getItemMeta().getPersistentDataContainer().get(betIdKey, PersistentDataType.STRING);
+                UUID betId = null;
+                if (betIdValue != null) {
+                    try {
+                        betId = UUID.fromString(betIdValue);
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                }
+                if (betId == null) {
+                    return;
+                }
                 CoinflipManager.CoinflipBet claimed = coinflipManager.claimBetForMatch(betId, player);
                 if (claimed != null) {
                     startRollingAnimation(player, claimed);

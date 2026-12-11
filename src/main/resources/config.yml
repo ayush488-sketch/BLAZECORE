@@ -60,11 +60,24 @@ coinflip:
   enabled: true
   gui-title: "&8&lCOINFLIP ARENA"
   rolling-gui-title: "&6&lFLIPPING COIN..."
+  gui-description: "&7Click to accept this coinflip!"
   min-bet: 100.0
   max-bet: 1000000000.0
   win-chance: 50.0
   roll-duration-ticks: 60
   tax-percent: 0.0
+
+bounty:
+  enabled: true
+  gui-title: "&8&lPLAYER BOUNTIES"
+  gui-description: "&7Defeat this player to claim their bounty."
+  gui-items-per-page: 45
+  min-amount: 1.0
+
+combat:
+  shard-tools-disabled: true
+  combat-duration-seconds: 10
+  shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
 
 # ------------------------------------------------------------------------------
 # MODULE 3: BIGGER ENDER CHESTS
