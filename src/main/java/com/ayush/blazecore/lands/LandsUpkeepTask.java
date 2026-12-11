@@ -5,7 +5,8 @@ import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public final class LandsUpkeepTask {
@@ -55,14 +56,11 @@ public final class LandsUpkeepTask {
                             "&7Land '&e" + land.getName() + "&7' paid &6$" + totalUpkeep + " &7upkeep from bank."));
                 }
             } else if (autoUnclaim && !land.getChunks().isEmpty()) {
-                Iterator<LandsManager.ChunkKey> it = land.getChunks().iterator();
-                if (it.hasNext()) {
-                    LandsManager.ChunkKey removed = it.next();
-                    it.remove();
-                    if (land.getOwnerId() != null && Bukkit.getPlayer(land.getOwnerId()) != null) {
-                        Bukkit.getPlayer(land.getOwnerId()).sendMessage(ConfigManager.color(
-                                "&cInsufficient Land bank funds for upkeep! Chunk (&f" + removed.x() + ", " + removed.z() + "&c) unclaimed."));
-                    }
+                LandsManager.ChunkKey removed = land.getChunks().iterator().next();
+                land.getChunks().remove(removed);
+                if (land.getOwnerId() != null && Bukkit.getPlayer(land.getOwnerId()) != null) {
+                    Bukkit.getPlayer(land.getOwnerId()).sendMessage(ConfigManager.color(
+                            "&cInsufficient Land bank funds for upkeep! Chunk (&f" + removed.x() + ", " + removed.z() + "&c) unclaimed."));
                 }
             }
         }
@@ -73,20 +71,20 @@ public final class LandsUpkeepTask {
             return;
         }
         int reqSeconds = Math.max(15, plugin.getConfig().getInt("lands.wars.capture-flag-seconds", 120));
-        Iterator> it = landsManager.getActiveWars().entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<String, LandsManager.ActiveWar> entry = it.next();
-            LandsManager.ActiveWar war = entry.getValue();
+        List<String> keys = new ArrayList<>(landsManager.getActiveWars().keySet());
+        for (String key : keys) {
+            LandsManager.ActiveWar war = landsManager.getActiveWars().get(key);
+            if (war == null) continue;
             int nextProgress = war.captureProgress() + 1;
             if (nextProgress >= reqSeconds) {
                 Bukkit.broadcastMessage(ConfigManager.color(
                         "&4&lWAR WON &8» &e&l" + war.attackerLand() + " &fcaptured the flag against &c&l" + war.defenderLand() + "&f!"));
-                it.remove();
+                landsManager.getActiveWars().remove(key);
             } else {
-                entry.setValue(new LandsManager.ActiveWar(
+                landsManager.getActiveWars().put(key, new LandsManager.ActiveWar(
                         war.attackerLand(), war.defenderLand(), war.flagLocation(), nextProgress, war.startedAt()));
             }
         }
     }
-                            }
-                    
+        }
+            
