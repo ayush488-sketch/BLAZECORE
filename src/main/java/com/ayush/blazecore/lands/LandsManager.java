@@ -256,16 +256,18 @@ public final class LandsManager {
         }
         double claimCost = Math.max(0.0, plugin.getConfig().getDouble("lands.claim-cost-per-chunk", 0.0));
         Economy econ = plugin.getEconomy();
+        boolean charged = false;
         if (econ != null && claimCost > 0.0) {
             if (!econ.has(player, claimCost)) {
                 player.sendMessage(ConfigManager.color("&cYou need &6$" + claimCost + " &cto claim a chunk."));
                 return false;
             }
             econ.withdrawPlayer(player, claimCost);
+            charged = true;
         }
         targetLand.getChunks().add(ChunkKey.fromChunk(chunk));
         player.sendMessage(ConfigManager.color("&aClaimed chunk (&f" + chunk.getX() + ", " + chunk.getZ() + "&a) for Land '&e" + targetLand.getName() + "&a'!")
-                + (claimCost > 0.0 ? ConfigManager.color(" &7(-$" + claimCost + ")") : ""));
+                + (charged ? ConfigManager.color(" &7(-$" + claimCost + ")") : ""));
         return true;
     }
 
