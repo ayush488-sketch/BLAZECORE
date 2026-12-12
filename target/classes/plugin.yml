@@ -169,12 +169,12 @@ commands:
   claim:
     description: Claim the chunk you stand in (or the chunk you face at a border)
     usage: /claim [radius 0-4]
-    permission: blazecore.lands
+    permission: blazecore.lands.claim
 
   bank:
     description: Deposit or take money from your Land bank
     usage: /bank <deposit|take> <amount>
-    permission: blazecore.lands
+    permission: blazecore.lands.bank
 
   lands:
     description: Complete Land Claiming, Nations and Wars GUI and commands
@@ -255,4 +255,84 @@ permissions:
     default: true
   blazecore.lands.war:
     default: true
+
+  # One LuckPerms node for each /lands subcommand. Give or negate them per rank.
+  blazecore.lands.view:
+    default: true
+  blazecore.lands.create:
+    default: true
+  blazecore.lands.delete:
+    default: true
+  blazecore.lands.claim:
+    default: true
+  blazecore.lands.claims:
+    default: true
+  blazecore.lands.unclaim:
+    default: true
+  blazecore.lands.autoclaim:
+    default: true
+  blazecore.lands.selection:
+    default: true
+  blazecore.lands.map:
+    default: true
+  blazecore.lands.trust:
+    default: true
+  blazecore.lands.untrust:
+    default: true
+  blazecore.lands.accept:
+    default: true
+  blazecore.lands.deny:
+    default: true
+  blazecore.lands.ban:
+    default: true
+  blazecore.lands.unban:
+    default: true
+  blazecore.lands.role:
+    default: true
+  blazecore.lands.flag:
+    default: true
+  blazecore.lands.subarea:
+    default: true
+  blazecore.lands.spawn:
+    default: true
+  blazecore.lands.setspawn:
+    default: true
+  blazecore.lands.unstuck:
+    default: true
+  blazecore.lands.chat:
+    default: true
+  blazecore.lands.bank:
+    default: true
+  blazecore.lands.baltop:
+    default: true
+  blazecore.lands.taxes:
+    default: true
+  blazecore.lands.rent:
+    default: true
+  blazecore.lands.sell:
+    default: true
+  blazecore.lands.top:
+    default: true
+  blazecore.lands.help:
+    default: true
+  blazecore.lands.here:
+    default: true
+  blazecore.lands.list:
+    default: true
+  blazecore.lands.inspect:
+    default: true
+  blazecore.lands.rename:
+    default: true
+  blazecore.lands.desc:
+    default: true
+  blazecore.lands.transfer:
+    default: true
+  blazecore.lands.kick:
+    default: true
+  blazecore.lands.invite:
+    default: true
+  blazecore.lands.reload:
+    default: op
+  # Claim limit per rank: give the rank a node like blazecore.lands.claims.50
+  # in LuckPerms. 0 means no limit. The highest node wins.
     

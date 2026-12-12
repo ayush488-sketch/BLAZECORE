@@ -109,6 +109,66 @@ public final class LandsRentSellSubareaExtension {
         player.sendMessage(ConfigManager.color(rentPrice > 0
                 ? "&aLand '&e" + land.getName() + "&a' rent set to &6$" + rentPrice + "&a/cycle."
                 : "&eLand '&e" + land.getName() + "&e' rent disabled."));
+        landsManager.saveAll();
+    }
+
+    /** A player rents a Land and pays the first rent into the Land bank. */
+    public boolean rentLand(Player player, LandsManager.LandData land) {
+        if (player == null || land == null) {
+            return false;
+        }
+        Double rent = land.getRentPrice();
+        if (rent == null || rent <= 0) {
+            player.sendMessage(ConfigManager.color("&cLand '&e" + land.getName() + "&c' is not for rent."));
+            return false;
+        }
+        if (land.getOwnerId() != null && land.getOwnerId().equals(player.getUniqueId())) {
+            player.sendMessage(ConfigManager.color("&cYou already own this Land."));
+            return false;
+        }
+        if (land.getRenterId() != null && !land.getRenterId().equals(player.getUniqueId())) {
+            player.sendMessage(ConfigManager.color("&cThis Land is already rented by another player."));
+            return false;
+        }
+        Economy econ = plugin.getEconomy();
+        if (econ == null) {
+            player.sendMessage(ConfigManager.color("&cRent needs an economy plugin (Vault)."));
+            return false;
+        }
+        if (!econ.has(player, rent)) {
+            player.sendMessage(ConfigManager.color("&cYou need &6$" + rent + " &cto rent this Land."));
+            return false;
+        }
+        econ.withdrawPlayer(player, rent);
+        land.depositBank(rent);
+        land.setRenterId(player.getUniqueId());
+        land.getMemberRoles().putIfAbsent(player.getUniqueId(), "MEMBER");
+        player.sendMessage(ConfigManager.color("&aYou now rent Land '&e" + land.getName() + "&a' for &6$" + rent
+                + "&a per cycle. Rent goes into the Land bank."));
+        if (land.getOwnerId() != null) {
+            Player owner = Bukkit.getPlayer(land.getOwnerId());
+            if (owner != null) {
+                owner.sendMessage(ConfigManager.color("&e" + player.getName() + " &7now rents your Land '&e"
+                        + land.getName() + "&7' for &6$" + rent + "&7 per cycle."));
+            }
+        }
+        landsManager.saveAll();
+        return true;
+    }
+
+    /** The renter stops renting the Land. */
+    public void stopRenting(Player player, LandsManager.LandData land) {
+        if (player == null || land == null) {
+            return;
+        }
+        if (land.getRenterId() == null || !land.getRenterId().equals(player.getUniqueId())) {
+            player.sendMessage(ConfigManager.color("&cYou do not rent this Land."));
+            return;
+        }
+        land.setRenterId(null);
+        land.getMemberRoles().remove(player.getUniqueId());
+        player.sendMessage(ConfigManager.color("&eYou stopped renting Land '&e" + land.getName() + "&e'."));
+        landsManager.saveAll();
     }
             }
                          

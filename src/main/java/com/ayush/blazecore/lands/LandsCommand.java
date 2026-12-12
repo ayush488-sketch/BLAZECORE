@@ -35,6 +35,16 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> ROLES = List.of("ADMIN", "MEMBER", "VISITOR");
 
+    /** Aliases that use the permission node of another subcommand. */
+    private static final Map<String, String> PERMISSION_ALIASES = Map.ofEntries(
+            Map.entry("banktop", "baltop"),
+            Map.entry("description", "desc"),
+            Map.entry("pos1", "selection"),
+            Map.entry("pos2", "selection"),
+            Map.entry("save", "admin"),
+            Map.entry("menu", "view")
+    );
+
     private static final List<String> NATURAL_FLAGS = List.of(
             "TNT_DAMAGE", "FIRE_SPREAD", "MONSTER_SPAWN", "ANIMAL_SPAWN", "ENTITY_GRIEF",
             "PISTON_FLOW", "WATER_FLOW", "ENTER_LEAVE_MESSAGES", "PVP"
@@ -83,6 +93,11 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (!player.hasPermission(permissionNode(sub)) && !isAdmin(player)) {
+            player.sendMessage(configManager.getMessage("no-permission",
+                    "%prefix%&cYou do not have permission to use this command."));
+            return true;
+        }
         switch (sub) {
             case "create" -> {
                 if (args.length < 2) {
@@ -1054,14 +1069,41 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleRent(Player player, String[] args) {
-        LandsManager.LandData land = ownedLand(player);
-        if (land == null) return;
-        if (args.length < 2 || args[1].equalsIgnoreCase("info")) {
-            player.sendMessage(ConfigManager.color("&6Rent for '&e" + land.getName() + "&6': &f"
-                    + (land.getRentPrice() == null ? "disabled" : "$" + land.getRentPrice() + "/cycle")));
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "info";
+        if (action.equals("join") || action.equals("leave")) {
+            LandsManager.LandData target = args.length >= 3 ? landsManager.getLandByName(args[2]) : null;
+            if (target == null) {
+                target = landsManager.getLandAt(player.getLocation());
+            }
+            if (target == null && action.equals("leave")) {
+                for (LandsManager.LandData candidate : landsManager.getAllLands()) {
+                    if (player.getUniqueId().equals(candidate.getRenterId())) {
+                        target = candidate;
+                        break;
+                    }
+                }
+            }
+            if (target == null) {
+                player.sendMessage(ConfigManager.color("&cStand in the Land you want to rent, or name it: "
+                        + "&e/lands rent " + action + " <land>"));
+                return;
+            }
+            if (action.equals("join")) {
+                extension.rentLand(player, target);
+            } else {
+                extension.stopRenting(player, target);
+            }
             return;
         }
-        if (args[1].equalsIgnoreCase("stop")) {
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        if (args.length < 2 || action.equals("info")) {
+            player.sendMessage(ConfigManager.color("&6Rent for '&e" + land.getName() + "&6': &f"
+                    + (land.getRentPrice() == null ? "disabled" : "$" + formatMoney(land.getRentPrice()) + "/cycle")
+                    + " &7renter: &f" + (land.getRenterId() == null ? "none" : nameOf(land.getRenterId()))));
+            return;
+        }
+        if (action.equals("stop")) {
             extension.setLandForRent(player, 0);
             landsManager.saveAll();
             return;
@@ -1070,7 +1112,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         try {
             price = Double.parseDouble(args[1]);
         } catch (NumberFormatException ex) {
-            player.sendMessage(ConfigManager.color("&cUsage: /lands rent <price|stop|info>"));
+            player.sendMessage(ConfigManager.color("&cUsage: /lands rent <price|stop|info|join|leave> [land]"));
             return;
         }
         extension.setLandForRent(player, price);
@@ -1353,25 +1395,6 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "unclaim" -> handleUnclaim(player, args);
-            case "claimlimit", "setlimit" -> {
-                if (args.length < 4) {
-                    player.sendMessage(ConfigManager.color("&cUsage: /lands admin claimlimit <permission> <chunks>"));
-                    player.sendMessage(ConfigManager.color("&7Example: &e/lands admin claimlimit blazecore.claims.vip 50&7. Use &e0&7 for no limit."));
-                    return;
-                }
-                int limit;
-                try {
-                    limit = Integer.parseInt(args[3]);
-                } catch (NumberFormatException ex) {
-                    player.sendMessage(ConfigManager.color("&cChunks must be a number."));
-                    return;
-                }
-                if (limit < 0) limit = 0;
-                plugin.getConfig().set("lands.claim-limits." + args[2], limit);
-                plugin.saveConfig();
-                player.sendMessage(ConfigManager.color("&aRank &e" + args[2] + " &anow has a claim limit of &e"
-                        + (limit == 0 ? "unlimited" : String.valueOf(limit)) + "&a. Reload with &e/lands reload&a."));
-            }
             case "info" -> {
                 if (args.length < 3) {
                     player.sendMessage(ConfigManager.color("&cUsage: /lands admin info <land>"));
@@ -1384,30 +1407,12 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 }
                 showLandInfo(player, land);
             }
-            case "defaultlimit", "default-claims" -> {
-                if (args.length < 3) {
-                    player.sendMessage(ConfigManager.color("&cUsage: /lands admin defaultlimit <chunks>"));
-                    return;
-                }
-                int limit;
-                try {
-                    limit = Integer.parseInt(args[2]);
-                } catch (NumberFormatException ex) {
-                    player.sendMessage(ConfigManager.color("&cChunks must be a number."));
-                    return;
-                }
-                if (limit < 0) limit = 0;
-                plugin.getConfig().set("lands.max-claims-default", limit);
-                plugin.saveConfig();
-                player.sendMessage(ConfigManager.color("&aDefault rank claim limit is now &e"
-                        + (limit == 0 ? "unlimited" : String.valueOf(limit)) + "&a."));
-            }
             case "reload" -> {
                 configManager.loadAll();
                 landsManager.loadAll();
                 player.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
             }
-            default -> player.sendMessage(ConfigManager.color("&cUsage: /lands admin <delete|unclaim|claimlimit|defaultlimit|info|reload> [land]"));
+            default -> player.sendMessage(ConfigManager.color("&cUsage: /lands admin <delete|unclaim|info|reload> [land]"));
         }
     }
 
@@ -1426,6 +1431,34 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
     private boolean landBelongsToPlayer(LandsManager.LandData land, Player player) {
         return (land.getOwnerId() != null && land.getOwnerId().equals(player.getUniqueId()))
                 || land.getMemberRoles().containsKey(player.getUniqueId());
+    }
+
+    /**
+     * LuckPerms permission node of a subcommand, for example blazecore.lands.claim.
+     * Operators can give or take every node in LuckPerms.
+     */
+    private String permissionNode(String sub) {
+        String canonical;
+        if (PERMISSION_ALIASES.containsKey(sub)) {
+            canonical = PERMISSION_ALIASES.get(sub);
+        } else if (SUBCOMMANDS.contains(sub)) {
+            canonical = sub;
+        } else {
+            canonical = "view";
+        }
+        return "blazecore.lands." + canonical;
+    }
+
+    public static List<String> permissionNodes() {
+        List<String> nodes = new ArrayList<>();
+        for (String sub : SUBCOMMANDS) {
+            String canonical = PERMISSION_ALIASES.getOrDefault(sub, sub);
+            String node = "blazecore.lands." + canonical;
+            if (!nodes.contains(node)) {
+                nodes.add(node);
+            }
+        }
+        return nodes;
     }
 
     private boolean isAdmin(Player player) {
@@ -1497,7 +1530,9 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands bank [deposit|take|info] <amount> &7- Land bank"));
         player.sendMessage(ConfigManager.color("&e/lands baltop &7- Lands with the most bank money"));
         player.sendMessage(ConfigManager.color("&e/lands taxes set <percent> &7- Land tax"));
-        player.sendMessage(ConfigManager.color("&e/lands rent/sell <price|stop|info> &7- Rent and sell"));
+        player.sendMessage(ConfigManager.color("&e/lands rent <price|stop|info> &7- Set Land rent"));
+        player.sendMessage(ConfigManager.color("&e/lands rent join|leave [land] &7- Rent or leave a Land"));
+        player.sendMessage(ConfigManager.color("&e/lands sell <price|stop|info|buy <land>> &7- Sell a Land"));
         player.sendMessage(ConfigManager.color("&e/lands top &7- Top Lands leaderboard"));
         player.sendMessage(ConfigManager.color("&e/lands nation <create|info|list|invite|accept|deny|leave|ally|enemy> &7- Nations"));
         player.sendMessage(ConfigManager.color("&e/lands war <declare|surrender|list> &7- Wars"));
@@ -1506,8 +1541,6 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands rename <name> &7- Rename your Land"));
         player.sendMessage(ConfigManager.color("&e/lands desc <text> &7- Set your Land description"));
         player.sendMessage(ConfigManager.color("&e/lands transfer <player> confirm &7- Give your Land away"));
-        player.sendMessage(ConfigManager.color("&e/lands admin claimlimit <permission> <chunks> &7- Set a rank claim limit"));
-        player.sendMessage(ConfigManager.color("&e/lands admin defaultlimit <chunks> &7- Set the default rank claim limit"));
         player.sendMessage(ConfigManager.color("&e/lands reload &7- Reload Land data"));
     }
 
@@ -1527,10 +1560,11 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 case "bank" -> filter(List.of("deposit", "take", "withdraw", "info"), args[1]);
                 case "baltop", "banktop", "claims" -> List.of();
                 case "taxes" -> filter(List.of("set", "info"), args[1]);
-                case "rent", "sell" -> filter(List.of("info", "stop"), args[1]);
+                case "rent" -> filter(List.of("info", "stop", "join", "leave"), args[1]);
+                case "sell" -> filter(List.of("info", "stop", "buy"), args[1]);
                 case "nation" -> filter(List.of("create", "info", "list", "invite", "accept", "deny", "leave", "ally", "enemy"), args[1]);
                 case "war" -> filter(List.of("declare", "surrender", "list"), args[1]);
-                case "admin" -> filter(List.of("delete", "unclaim", "claimlimit", "defaultlimit", "info", "reload"), args[1]);
+                case "admin" -> filter(List.of("delete", "unclaim", "info", "reload"), args[1]);
                 default -> List.of();
             };
         }

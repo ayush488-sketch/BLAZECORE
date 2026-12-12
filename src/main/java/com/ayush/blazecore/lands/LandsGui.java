@@ -240,6 +240,7 @@ public final class LandsGui implements Listener {
                     Map<String, Boolean> map = land.getRoleFlags().computeIfAbsent(role, k -> new HashMap<>());
                     boolean next = !map.getOrDefault(cleanFlag, false);
                     map.put(cleanFlag, next);
+                    landsManager.saveAll();
                     openRoleFlagsMenu(player, land, role);
                 }
             }
@@ -259,6 +260,7 @@ public final class LandsGui implements Listener {
                 if (cleanFlag != null && !cleanFlag.isBlank()) {
                     boolean next = !land.getNaturalFlag(cleanFlag, false);
                     land.getNaturalFlags().put(cleanFlag, next);
+                    landsManager.saveAll();
                     openNaturalFlagsMenu(player, land);
                 }
             }

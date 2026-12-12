@@ -295,12 +295,11 @@ lands:
   max-claims-default: 10
   # A player standing this close to a chunk edge claims the next chunk he faces.
   claim-border-distance: 1.5
-  # Extra claim limits for ranks. A player gets the highest limit that matches.
-  # Option A: give the rank a permission node like blazecore.lands.claims.50 in LuckPerms.
-  # Option B: put a permission name here with its limit, for example:
-  #   claim-limits:
-  #     blazecore.claims.vip: 50
-  #     blazecore.claims.mvp: 100
+  # Claim limit per rank comes from LuckPerms only.
+  # Give the rank a permission node with the number of chunks, for example:
+  #   /lp group vip permission set blazecore.lands.claims.50 true
+  # The highest matching node wins. 0 means no limit.
+  # The map below is optional and only for setups that cannot use number nodes.
   claim-limits: {}
   min-y: -64
   max-y: 320

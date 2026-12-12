@@ -86,6 +86,7 @@ public final class LandsBankRentSellGui implements Listener {
             if (plugin.getEconomy() != null && plugin.getEconomy().has(player, 5000.0)) {
                 plugin.getEconomy().withdrawPlayer(player, 5000.0);
                 land.depositBank(5000.0);
+                landsManager.saveAll();
                 player.sendMessage(ConfigManager.color("&aDeposited &6$5,000 &ainto &e" + land.getName() + "&a!"));
                 openBankMenu(player, land);
             } else {
