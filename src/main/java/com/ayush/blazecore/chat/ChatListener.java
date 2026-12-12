@@ -2,6 +2,7 @@ package com.ayush.blazecore.chat;
 
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
+import com.ayush.blazecore.social.NicknameManager;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -37,18 +38,22 @@ public final class ChatListener implements Listener {
     private final BlazeCorePlugin plugin;
     private final ConfigManager configManager;
     private final ChatProfileManager profiles;
+    private final NicknameManager nicknames;
     private volatile Pattern mentionPattern;
 
-    public ChatListener(BlazeCorePlugin plugin, ConfigManager configManager, ChatProfileManager profiles) {
+    public ChatListener(BlazeCorePlugin plugin, ConfigManager configManager, ChatProfileManager profiles,
+                        NicknameManager nicknames) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.profiles = profiles;
+        this.nicknames = nicknames;
         rebuildMentionPattern();
         // TAB and similar plugins also write the tablist name. Re-apply the
         // chosen name colour so it is not replaced by a plain white name.
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player online : Bukkit.getOnlinePlayers()) {
-                if (profiles.getSelectedName(online.getUniqueId()) != null) {
+                if (profiles.getSelectedName(online.getUniqueId()) != null
+                        || (nicknames != null && nicknames.getNick(online.getUniqueId()) != null)) {
                     updateTablist(online);
                 }
             }
@@ -135,8 +140,9 @@ public final class ChatListener implements Listener {
     }
 
     private Component renderLine(Player source, String plain, Pattern pattern) {
-        Style nameStyle = styleOf(profiles.getNameColourValue(source.getUniqueId()), NamedTextColor.WHITE);
-        Component line = Component.text(source.getName()).style(nameStyle);
+        String colour = profiles.getNameColourValue(source.getUniqueId());
+        Style nameStyle = styleOf(colour, NamedTextColor.WHITE);
+        Component line = displayName(source, colour, nameStyle);
         ChatProfileManager.Tag tag = profiles.getSelectedTagOrNull(source.getUniqueId());
         if (tag != null && profiles.canUseTag(source, tag.id())) {
             line = line.append(Component.text(" "))
@@ -163,6 +169,18 @@ public final class ChatListener implements Listener {
         return line.append(message);
     }
 
+    private Component displayName(Player player, String colour, Style nameStyle) {
+        String nick = nicknames == null ? null : nicknames.getNick(player.getUniqueId());
+        if (nick == null) {
+            return Component.text(player.getName()).style(nameStyle);
+        }
+        Component name = LEGACY.deserialize(ChatColors.parse(nick));
+        if (colour == null || colour.isBlank()) {
+            return name;
+        }
+        return name.style(nameStyle);
+    }
+
     private Style styleOf(String codes, TextColor fallback) {
         if (codes == null || codes.isBlank()) {
             return Style.style(fallback);
@@ -178,15 +196,22 @@ public final class ChatListener implements Listener {
     public void updateTablist(Player player) {
         String colour = profiles.getNameColourValue(player.getUniqueId());
         Style style = styleOf(colour, NamedTextColor.WHITE);
-        player.playerListName(Component.text(player.getName()).style(style));
-        applyTabPluginName(player, colour);
+        String nick = nicknames == null ? null : nicknames.getNick(player.getUniqueId());
+        if (nick == null) {
+            player.playerListName(Component.text(player.getName()).style(style));
+            applyTabPluginName(player, colour, player.getName());
+        } else {
+            Component name = LEGACY.deserialize(ChatColors.parse(nick));
+            player.playerListName((colour == null || colour.isBlank()) ? name : name.style(style));
+            applyTabPluginName(player, colour, PlainTextComponentSerializer.plainText().serialize(name));
+        }
     }
 
     /**
      * TAB rewrites the tablist name with its own customtabname setting, which
      * removes the chosen colour. Use the TAB API when it is installed.
      */
-    private void applyTabPluginName(Player player, String colour) {
+    private void applyTabPluginName(Player player, String colour, String visibleName) {
         if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) {
             return;
         }
@@ -205,7 +230,9 @@ public final class ChatListener implements Listener {
             if (manager == null) {
                 return;
             }
-            String name = (colour == null || colour.isEmpty()) ? null : colour + player.getName();
+            String name = (colour == null || colour.isEmpty())
+                    ? (visibleName.equals(player.getName()) ? null : visibleName)
+                    : colour + visibleName;
             manager.getClass()
                     .getMethod("setName", Class.forName("me.neznamy.tab.api.TabPlayer"), String.class)
                     .invoke(manager, tabPlayer, name);

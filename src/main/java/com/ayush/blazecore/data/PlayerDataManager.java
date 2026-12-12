@@ -32,6 +32,7 @@ public final class PlayerDataManager {
     private final Map<UUID, Long> lastDailyShardClaim = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastDailyRewardClaim = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> dailyStreak = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> loginCounts = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastMedelClaim = new ConcurrentHashMap<>();
     private final Map<UUID, Set<String>> completedQuests = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Integer>> questProgress = new ConcurrentHashMap<>();
@@ -101,6 +102,7 @@ public final class PlayerDataManager {
             lastDailyShardClaim.put(uuid, pSec.getLong("last-daily-shard", 0L));
             lastDailyRewardClaim.put(uuid, pSec.getLong("last-daily-reward", 0L));
             dailyStreak.put(uuid, pSec.getInt("daily-streak", 0));
+            loginCounts.put(uuid, pSec.getInt("logins", 0));
             lastMedelClaim.put(uuid, pSec.getLong("last-medel", 0L));
 
             Set<String> qSet = ConcurrentHashMap.newKeySet();
@@ -160,6 +162,7 @@ public final class PlayerDataManager {
         allUuids.addAll(bountyMoneyWon.keySet());
         allUuids.addAll(bountyMoneyLost.keySet());
         allUuids.addAll(playerSettings.keySet());
+        allUuids.addAll(loginCounts.keySet());
         allUuids.addAll(completedQuests.keySet());
         allUuids.addAll(questProgress.keySet());
 
@@ -181,6 +184,7 @@ public final class PlayerDataManager {
             dataConfig.set(base + ".last-daily-shard", lastDailyShardClaim.getOrDefault(uuid, 0L));
             dataConfig.set(base + ".last-daily-reward", lastDailyRewardClaim.getOrDefault(uuid, 0L));
             dataConfig.set(base + ".daily-streak", dailyStreak.getOrDefault(uuid, 0));
+            dataConfig.set(base + ".logins", loginCounts.getOrDefault(uuid, 0));
             dataConfig.set(base + ".last-medel", lastMedelClaim.getOrDefault(uuid, 0L));
             dataConfig.set(base + ".completed-quests", new ArrayList<>(getCompletedQuests(uuid)));
             dataConfig.set(base + ".quest-progress", null);
@@ -372,6 +376,17 @@ public final class PlayerDataManager {
         if (uuid != null) {
             dailyStreak.put(uuid, getDailyStreak(uuid) + 1);
         }
+    }
+
+    public int getLoginCount(UUID uuid) {
+        return uuid == null ? 0 : loginCounts.getOrDefault(uuid, 0);
+    }
+
+    public int incrementLoginCount(UUID uuid) {
+        if (uuid == null) {
+            return 0;
+        }
+        return loginCounts.merge(uuid, 1, Integer::sum);
     }
 
     public long getLastMedelClaim(UUID uuid) {

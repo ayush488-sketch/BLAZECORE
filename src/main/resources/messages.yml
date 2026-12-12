@@ -256,3 +256,56 @@ shardpay:
   not-enough: "%prefix%&cYou do not have enough Shards."
   sent: "%prefix%&aYou paid &d%amount% Shards &ato &f%player%&a."
   received: "%prefix%&aYou received &d%amount% Shards &afrom &f%player%&a."
+
+# Warps
+warps:
+  usage: "%prefix%&eUsage: /warp <name> | /warp create <name> <slot> <description>"
+  create-usage: "%prefix%&eUsage: /warp create <name> <slot> <description>"
+  delete-usage: "%prefix%&eUsage: /warp delete <name>"
+  created: "%prefix%&aCreated warp &6%warp%&a. Stand where you want it and left click it to set it."
+  deleted: "%prefix%&cDeleted warp &f%warp%&c."
+  exists: "%prefix%&cThat warp already exists."
+  not-found: "%prefix%&cWarp &f%warp% &cnot found."
+  invalid-name: "%prefix%&cUse only letters, numbers, _ and - in a warp name."
+  invalid-slot: "%prefix%&cEnter a valid slot number between 0 and %max%."
+  no-location: "%prefix%&cThis warp has no location yet. An operator must set it."
+  set: "%prefix%&a&lWARP %warp% HAS BEEN SUCCESSFULLY SET IN YOUR POSITION!"
+  teleporting: "%prefix%&eTeleporting to &6%warp% &ein 3 seconds..."
+  teleported: "%prefix%&aYou arrived at &6%warp%&a."
+  list: "%prefix%&eWarps: &f%warps%"
+
+# Login streak
+login-streak: "&8[&6&lBLAZESMP&8] &aWelcome back, &e%player%&a! It is your &6%logins%&a login."
+
+# Reports
+reports:
+  player-only: "%prefix%&cOnly players can use this command."
+  operator-only: "%prefix%&c&lYOU MUST BE A SERVER OPERATOR TO USE THAT COMMAND!"
+  report-usage: "%prefix%&eUsage: /report <player> <reason>"
+  report-sent: "%prefix%&aYour report about &e%target% &awas sent to the staff."
+  report-no-staff: "%prefix%&7No staff are online now. They will see your report when they return."
+  report-notify: "&c&lREPORT &8» &e%reporter% &freported &c%target%&f: &7%reason%"
+  report-pending: "%prefix%&eYou have &6%count% &ereport(s) pending. Type &f/report view &eto view them."
+  report-resolved: "%prefix%&aReport &e%id% &amarked as done."
+
+# Server guide
+guide:
+  header: "&6&lBLAZESMP SERVER COMMANDS GUIDE"
+  lines:
+    - "&e1. &f/shop &7- Buy items and gear for survival. You need money to buy it."
+    - "&e2. &f/rtp &7- Teleport to a random location."
+    - "&e3. &f/ah &7- Open the auction house. Use &f/ah sell <price> &7while holding an item, or buy items from other players with money."
+    - "&e4. &f/orders &7- Order your items or fill other orders to get money."
+    - "&e5. &f/sell &7- Sell items for money."
+    - "&e6. &f/kill &7- Kill yourself. I recommend not doing that."
+    - "&e7. &f/settings &7- Toggle or disable settings."
+    - "&e8. &f/stats &7- View your statistics."
+    - "&e9. &f/kits &7- View every kit."
+    - "&e10. &f/bounty &7- See all bounties. Kill wanted players for money."
+    - "&e11. &f/warps &7- Fast travel to different areas. Go to the arena at your own risk."
+    - "&e12. &f/rules &7- View all server rules."
+    - "&e13. &f/vaults &7- View your vault and personal private storage."
+    - "&e14. &f/cf &7- Make a coinflip. 50% chance to double your money, 50% chance to lose it."
+    - "&e15. &f/spawn &7- Teleport to the safe spawn area."
+    - "&e16. &f/lands help &7- View all land claim commands to protect your builds from griefers."
+    - "&e17. &f/help &7- Type /help for more information!"

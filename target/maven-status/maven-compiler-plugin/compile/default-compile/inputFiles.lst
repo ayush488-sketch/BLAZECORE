@@ -22,6 +22,7 @@
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/enchantments/CustomEnchantmentManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/enchantments/CustomEnchantmentType.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/enderchest/EnderChestManager.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/guide/GuideCommand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/CustomItemVisuals.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/ItemStackMergeListener.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/SellwandCommandCompleter.java
@@ -35,6 +36,7 @@
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/lands/LandsSubareaGui.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/lands/LandsUpkeepTask.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/listeners/CombatShardToolListener.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/listeners/LoginStreakListener.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/listeners/PlayerSessionListener.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/mail/MailManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/ores/CustomOreManager.java
@@ -44,11 +46,14 @@
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/quests/QuestGui.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/quests/QuestListener.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/quests/QuestManager.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/reports/ReportManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/rewards/RewardsManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/shop/ExpiringToolListener.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/shop/ShardShopGui.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/social/NicknameManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/spawners/VirtualSpawnerGui.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/spawners/VirtualSpawnerManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/stats/LeaderboardCommand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/stats/LeaderboardManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/stats/StatsModule.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/warps/WarpsManager.java

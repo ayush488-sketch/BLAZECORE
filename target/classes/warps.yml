@@ -1,0 +1,79 @@
+# ==============================================================================
+# BLAZECORE Warps
+# Colours: use & codes or hex codes like &#FF55FF
+# Edit the GUI size, the filler, the decorations and every warp here.
+# ==============================================================================
+
+gui:
+  # How many rows the warp menu has (1 to 6).
+  rows: 3
+  title: "&8&lWARPS &8» &6&lFAST TRAVEL"
+  filler:
+    material: GRAY_STAINED_GLASS_PANE
+    name: "&8"
+  # Extra decoration items. The number is the slot (0 is top left).
+  decorations:
+    "0": BLACK_STAINED_GLASS_PANE
+    "8": BLACK_STAINED_GLASS_PANE
+    "18": BLACK_STAINED_GLASS_PANE
+    "26": BLACK_STAINED_GLASS_PANE
+  # Lore under every warp item.
+  teleport-lore: "&eClick to teleport!"
+  set-lore: "&aLeft click to set this warp here"
+  op-teleport-lore: "&eRight click to teleport"
+
+warps:
+  arena:
+    slot: 10
+    material: DIAMOND_SWORD
+    name: "&c&lARENA"
+    description:
+      - "&7Fight other players in the arena."
+      - "&7Go in at your own risk."
+      - "&#FF5555PvP is enabled here."
+    location: ""
+  leaderboard:
+    slot: 11
+    material: ENDER_EYE
+    name: "&5&lLEADERBOARD"
+    description:
+      - "&7See the top players of the server."
+      - "&7Balances, shards, kills and more."
+      - "&#AA55FFCheck your rank!"
+    location: ""
+  afkzone:
+    slot: 12
+    material: AMETHYST_SHARD
+    name: "&d&lAFK ZONE"
+    description:
+      - "&7Stand here to earn shards while away."
+      - "&7Move and the timer stops."
+      - "&#FF55FFDo not use macros!"
+    location: ""
+  crates:
+    slot: 13
+    material: CHEST
+    name: "&6&lCRATES"
+    description:
+      - "&7Open crates with your keys."
+      - "&7Win gear, shards and rare items."
+      - "&#FFAA00Good luck!"
+    location: ""
+  npc:
+    slot: 14
+    material: ZOMBIE_SPAWN_EGG
+    name: "&2&lNPC AREA"
+    description:
+      - "&7Talk to the server NPCs."
+      - "&7Shops, quests and information."
+      - "&#55FF55Say hello!"
+    location: ""
+  spawn:
+    slot: 15
+    material: GRASS_BLOCK
+    name: "&a&lSPAWN"
+    description:
+      - "&7The safe spawn area."
+      - "&7No PvP and no damage here."
+      - "&#55FF55Start your journey!"
+    location: ""

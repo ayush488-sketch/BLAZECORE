@@ -10,6 +10,11 @@ import com.ayush.blazecore.chat.ChatListener;
 import com.ayush.blazecore.chat.ChatProfileGui;
 import com.ayush.blazecore.chat.ChatProfileManager;
 import com.ayush.blazecore.chat.PrivateMessageCommand;
+import com.ayush.blazecore.guide.GuideCommand;
+import com.ayush.blazecore.reports.ReportManager;
+import com.ayush.blazecore.social.NicknameManager;
+import com.ayush.blazecore.warps.WarpsManager;
+import com.ayush.blazecore.listeners.LoginStreakListener;
 import com.ayush.blazecore.coinflip.CoinflipCommand;
 import com.ayush.blazecore.coinflip.CoinflipGui;
 import com.ayush.blazecore.coinflip.CoinflipManager;
@@ -66,6 +71,8 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private Economy economy;
     private ChatProfileManager chatProfileManager;
     private ChatGamesManager chatGamesManager;
+    private WarpsManager warpsManager;
+    private NicknameManager nicknameManager;
     private boolean saveQueued = false;
 
     @Override
@@ -93,6 +100,8 @@ public final class BlazeCorePlugin extends JavaPlugin {
         registerDuelModule();
         registerSpecialToolsModule();
         registerSessionModule();
+        registerWarpsModule();
+        registerSocialModule();
         registerChatModule();
         registerLandsModule();
         registerPlaceholders();
@@ -288,9 +297,31 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
     }
 
+    private void registerWarpsModule() {
+        this.warpsManager = new WarpsManager(this, configManager);
+        getServer().getPluginManager().registerEvents(warpsManager, this);
+        registerCommand("warps", warpsManager, null);
+        registerCommand("warp", warpsManager, null);
+    }
+
+    private void registerSocialModule() {
+        this.nicknameManager = new NicknameManager(this);
+        getServer().getPluginManager().registerEvents(nicknameManager, this);
+        registerCommand("nickname", nicknameManager, null);
+
+        ReportManager reportManager = new ReportManager(this);
+        getServer().getPluginManager().registerEvents(reportManager, this);
+        registerCommand("report", reportManager, null);
+
+        registerCommand("guide", new GuideCommand(this, configManager), null);
+        getServer().getPluginManager().registerEvents(
+                new LoginStreakListener(this, configManager, playerDataManager), this);
+    }
+
     private void registerChatModule() {
         this.chatProfileManager = new ChatProfileManager(this, configManager);
-        ChatListener chatListener = new ChatListener(this, configManager, chatProfileManager);
+        ChatListener chatListener = new ChatListener(this, configManager, chatProfileManager,
+                nicknameManager);
         ChatProfileGui chatProfileGui = new ChatProfileGui(this, configManager, chatProfileManager, chatListener);
         ChatCommand chatCommand = new ChatCommand(this, configManager, chatProfileManager, chatProfileGui);
         PrivateMessageCommand privateMessage = new PrivateMessageCommand(this, configManager, chatProfileManager);
@@ -369,6 +400,14 @@ public final class BlazeCorePlugin extends JavaPlugin {
         if (chatGamesManager != null) {
             chatGamesManager.reload();
         }
+        if (warpsManager != null) {
+            warpsManager.reload();
+        }
+        if (nicknameManager != null) {
+            for (org.bukkit.entity.Player online : getServer().getOnlinePlayers()) {
+                nicknameManager.apply(online);
+            }
+        }
     }
 
     /** Commands that only a server operator may run. */
@@ -439,6 +478,10 @@ public final class BlazeCorePlugin extends JavaPlugin {
 
     public Economy getEconomy() {
         return economy;
+    }
+
+    public NicknameManager getNicknameManager() {
+        return nicknameManager;
     }
 
     public ConfigManager getConfigManager() {

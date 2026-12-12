@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Level;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ConfigManager {
 
@@ -28,7 +30,8 @@ public final class ConfigManager {
             "information.yml",
             "lands.yml",
             "chat.yml",
-            "CHATGAMES.yml"
+            "CHATGAMES.yml",
+            "warps.yml"
     };
 
     public ConfigManager(BlazeCorePlugin plugin) {
@@ -132,11 +135,21 @@ public final class ConfigManager {
         return color(raw);
     }
 
+    private static final Pattern HEX_PATTERN = Pattern.compile("&#([A-Fa-f0-9]{6})");
+
     public static String color(String text) {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        return ChatColor.translateAlternateColorCodes('&', text);
+        Matcher matcher = HEX_PATTERN.matcher(text);
+        StringBuilder builder = new StringBuilder();
+        while (matcher.find()) {
+            matcher.appendReplacement(builder,
+                    Matcher.quoteReplacement(
+                            net.md_5.bungee.api.ChatColor.of("#" + matcher.group(1)).toString()));
+        }
+        matcher.appendTail(builder);
+        return ChatColor.translateAlternateColorCodes('&', builder.toString());
     }
       }
                 

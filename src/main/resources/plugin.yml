@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.7.0'
+version: '1.8.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
@@ -223,6 +223,27 @@ commands:
     usage: /shardpay <player> <amount>
     permission: blazecore.shardpay
 
+  warps:
+    description: Open the warps GUI
+    usage: /warps
+    permission: blazecore.warps
+  warp:
+    description: Teleport to a warp or manage warps
+    usage: /warp <name|create|delete|list>
+    permission: blazecore.warps
+  nickname:
+    description: Set or reset your nickname
+    usage: /nickname <name|reset>
+    permission: blazecore.nickname
+  report:
+    description: Report a player to the staff
+    usage: /report <player> <reason> or /report view
+    permission: blazecore.report
+  guide:
+    description: View the server command guide
+    usage: /guide
+    permission: blazecore.guide
+
 permissions:
   blazecore.tags:
     default: true
@@ -235,6 +256,18 @@ permissions:
   blazecore.ignore:
     default: true
   blazecore.shardpay:
+    default: true
+  blazecore.warps:
+    default: true
+  blazecore.warps.admin:
+    default: op
+  blazecore.nickname:
+    default: op
+  blazecore.report:
+    default: true
+  blazecore.report.view:
+    default: op
+  blazecore.guide:
     default: true
   blazecore.chat.admin:
     default: op
