@@ -1,0 +1,191 @@
+# ==============================================================================
+# BLAZECORE Editable Messages (Use & for color codes, %prefix% for prefix)
+# ==============================================================================
+
+prefix: "&6&lBLAZECORE &8» &r"
+no-permission: "%prefix%&cYou do not have permission to use this command."
+player-only: "%prefix%&cOnly players can execute this command."
+player-not-found: "%prefix%&cPlayer '&f%player%&c' was not found or is offline."
+invalid-number: "%prefix%&cPlease enter a valid positive number."
+reload-success: "%prefix%&aAll BLAZECORE configurations and data reloaded successfully!"
+
+# Quests
+quests:
+  completed: "%prefix%&aQuest completed: &e%quest% &7(&6+$%money% &7| &b+%shards% Shards&7)"
+  challenge-first-egg: "&4&l[SERVER FIRST] &d&l%player% &fcompleted the Challenge Quest &6%quest% &fand claimed the &5&lDRAGON EGG&f!"
+  already-claimed-egg: "%prefix%&cThe Server-First Dragon Egg reward has already been claimed by &f%winner%&c."
+
+# Coinflip
+coinflip:
+  created: "%prefix%&aCreated a Coinflip bet of &6$%amount%&a!"
+  cancelled: "%prefix%&eYour coinflip bet of &6$%amount% &ewas cancelled and refunded."
+  removed-all: "%prefix%&aRemoved all active coinflip bets."
+  insufficient-funds: "%prefix%&cYou need at least &6$%amount% &cfor this coinflip."
+  cannot-join-own: "%prefix%&cYou cannot accept your own coinflip bet."
+  broadcast-win: "&6&lCOINFLIP &8» &e%winner% &awon &6$%amount% &afrom &c%loser%&a!"
+
+bounty:
+  created: "%prefix%&aYou placed a bounty of &6$%amount% &aon &e%target%&a."
+  broadcast-created: "&6&lBOUNTY &8» &e%creator% &ahas placed a bounty of &6$%amount% &aon &c%target%&a!"
+  removed: "%prefix%&aRemoved your bounty on &e%target% &aand refunded &6$%amount%&a."
+  no-bounty-to-remove: "%prefix%&cYou do not have a bounty on &e%target%&c."
+  insufficient-funds: "%prefix%&cYou need &6$%amount% &cto place that bounty."
+  invalid-amount: "%prefix%&cEnter a valid bounty amount of at least &6$%amount%&c."
+  cannot-target-self: "%prefix%&cYou cannot place a bounty on yourself."
+  claimed: "&6&lBOUNTY &8» &e%killer% &aclaimed &6$%amount% &afor defeating &c%target%&a!"
+  gui-empty: "&7There are no active bounties."
+  gui-page: "&7Page &e%page%&7/&e%pages%"
+  reload: "%prefix%&aBounty settings and data reloaded."
+  usage: "%prefix%&eUsage: /bounty [add <player> <amount>|remove <player>|reload|version]"
+
+leaderboards:
+  no-economy: "%prefix%&cAn economy provider is not available."
+  balance: "&e%player%, you currently have &6$%amount%&e."
+  bounty-usage: "%prefix%&eUsage: /bounties leaderboard [claims|deaths]"
+  no-entries: "&7No leaderboard data yet."
+
+ores:
+  uranium-ore-description: "&7Silk-touch mine and smelt into Uranium Ingots."
+  uranium-ingot-description: "&7Blue alloy for durable armor and tools."
+  formidi-ore-description: "&7Silk-touch mine and smelt into Formidi Scrap."
+  formidi-scrap-description: "&7Combine four scraps with four gold ingots to forge Formidi."
+  formidi-ingot-description: "&7Formidi gear gains extra protection and durability."
+  platinum-ore-description: "&7Silk-touch mine and smelt into Platinum Ingots."
+  platinum-ingot-description: "&7Upgrade Formidi gear; upgraded pickaxes auto-smelt."
+
+kill:
+  prompt: "&c&lDo you want to kill yourself?"
+  yes: "&a&lYES"
+  no: "&c&lNO"
+  cancelled: "%prefix%&aSelf-kill cancelled."
+
+combat:
+  shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
+
+custom-enchantments:
+  usage: "%prefix%&eUsage: /customenchantment give <player> <type> <amount>"
+  invalid-type: "%prefix%&cUnknown custom enchantment type."
+  invalid-amount: "%prefix%&cAmount must be between 1 and 4096."
+  received: "%prefix%&aYou received &e%amount%x %enchantment%&a."
+  given: "%prefix%&aGave &e%amount%x %enchantment% &ato &f%player%&a."
+  insufficient-levels: "%prefix%&cYou need &e%levels% &clevel to apply this enchantment."
+  applied: "%prefix%&aApplied &d%enchantment% &ato your item."
+  book-lore: "&7%description%"
+  photosynthesis:
+    name: "&a&lPHOTOSYNTHESIS"
+    description: "&7Repairs worn enchanted armor by 1 durability each second in sunlight."
+  power-of-strength:
+    name: "&c&lTHE POWER OF STRENGTH"
+    description: "&7Grants Strength I while wearing enchanted boots."
+  replanter:
+    name: "&2&lTHE REPLANTER"
+    description: "&7Automatically replants mature crops mined with an enchanted hoe."
+  glider:
+    name: "&b&lGLIDER"
+    description: "&7Lets you glide while wearing an enchanted chestplate."
+  hasteful:
+    name: "&e&lHASTEFUL"
+    description: "&7Grants Haste I while an enchanted pickaxe is in your inventory."
+  thorns-plus:
+    name: "&5&lTHORNS+"
+    description: "&7Retaliates against attackers without damaging your armor."
+  flying-blade:
+    name: "&3&lFLYING BLADE"
+    description: "&7Riptide hits nearby unarmored players for 3 hearts."
+
+mail:
+  usage: "%prefix%&eUsage: /mail send <player> <message> or /mail delete all"
+  inbox-usage: "%prefix%&eUsage: /mails"
+  send-usage: "%prefix%&eUsage: /mail send <player> <message>"
+  invalid-recipient: "%prefix%&cEnter a valid player name."
+  invalid-message: "%prefix%&cMail must be between 1 and %max% characters."
+  sent: "%prefix%&aMail sent to &e%recipient%&a."
+  unread-one: "%prefix%&eYou have one unread mail. Use &6/mails&e to read it."
+  unread-many: "%prefix%&eYou have &6%count%&e unread mails. Use &6/mails&e to read them."
+  empty-inbox: "&7Your inbox is empty."
+  gui-page: "&7Page &e%page%&7/&e%pages%"
+  read-header: "&6&lMAIL &8» &7From &e%sender% &8| &7%date%"
+  deleted-all: "%prefix%&aDeleted all &e%count% &amail(s) you sent."
+  none-to-delete: "%prefix%&eYou have no sent mail to delete."
+  save-failed: "%prefix%&cCould not save your mail changes. Please try again."
+
+# AFK Zone & Daily Shards
+afk:
+  entered: "%prefix%&aYou entered an AFK Zone! Earning &b%shards% Shards &aevery &e%seconds%s&a."
+  left: "%prefix%&eYou left the AFK Zone."
+  wand-given: "%prefix%&aGiven AFK Zone Selection Wand (&eLeft-Click Pos1, Right-Click Pos2&a)."
+  pos1-set: "%prefix%&aPosition 1 set to &f%x%, %y%, %z%&a."
+  pos2-set: "%prefix%&aPosition 2 set to &f%x%, %y%, %z%&a."
+  created: "%prefix%&aAFK Zone '&e%zone%&a' created!"
+  deleted: "%prefix%&aAFK Zone '&e%zone%&a' deleted!"
+
+daily-shards:
+  claimed: "%prefix%&aYou claimed &b+%amount% Shards&a! Come back in &e24 hours&a."
+  cooldown: "%prefix%&cDaily shards on cooldown! Remaining: &e%time%&c."
+
+# Daily & Playtime Rewards
+rewards:
+  daily-claimed: "%prefix%&aClaimed Day &e%day% &aDaily Reward: &6+$%money%&a, &e+%xp% XP Levels&a, and &b%item%&a!"
+  daily-cooldown: "%prefix%&cYou already claimed your daily reward! Remaining: &e%time%&c."
+  playtime-claimed: "%prefix%&aClaimed Playtime Tier &e%tier% &a(&e%hours%h&a): &6+$%money%&a, &e+%xp% XP&a, &b+%shards% Shards&a!"
+
+# Stats, Levels, Killstreak, Info & Announcement
+stats:
+  killstreak-broadcast: "&c&lKILLSTREAK &8» &e%player% &fis on a &c&l%streak% &fkillstreak!"
+  medel-claimed: "%prefix%&aYou claimed your monthly &e2x Skeleton Spawners&a!"
+  medel-cooldown: "%prefix%&cYou can claim /medel once every 30 days! Remaining: &e%time%&c."
+  announcement-prefix: "&4&lANNOUNCEMENT"
+
+# Duels
+duels:
+  sent: "%prefix%&aDuel request sent to &e%target% &7(Bet: &6$%bet%&7)&a."
+  received: "%prefix%&e%sender% &achallenged you to a 1v1 duel! Bet: &6$%bet%&a. Type &e/duel accept &aor &c/duel deny&a."
+  accepted: "%prefix%&aDuel started between &e%p1% &aand &e%p2%&a!"
+  denied: "%prefix%&cDuel request from &e%target% &cwas denied."
+  won: "&6&lDUEL &8» &e%winner% &adefeated &c%loser% &aand won &6$%winnings%&a!"
+  inside-spawn: "%prefix%&cYou cannot start or accept duels inside spawn protection!"
+
+# Sellwand
+sellwand:
+  given: "%prefix%&aGiven &e%amount%x &aSellwand &7(Level &e%level%&7, &6%multiplier%x&7, &b%uses% uses&7) to &f%player%&a."
+  sold: "%prefix%&aSold items worth &6$%earned% &7(&e%multiplier%x&7) | Uses left: &b%uses%&7."
+  broken: "%prefix%&cYour Sellwand has run out of uses and broke!"
+  nothing-to-sell: "%prefix%&eNo sellable items found to sell."
+
+# Lands System
+lands:
+  created: "%prefix%&aCreated Land '&e%land%&a'!"
+  deleted: "%prefix%&cDeleted Land '&e%land%&c'."
+  claimed: "%prefix%&aClaimed chunk (&f%x%, %z%&a) for Land '&e%land%&a'!"
+  unclaimed: "%prefix%&eUnclaimed chunk (&f%x%, %z%&a) from Land '&e%land%&a'."
+  already-claimed: "%prefix%&cThis chunk is already claimed by '&f%land%&c'!"
+  not-claimed: "%prefix%&cThis chunk is not claimed."
+  no-land: "%prefix%&cYou do not own or belong to a Land yet. Use &e/lands create <name>&c."
+  trusted: "%prefix%&aTrusted &e%target% &ain Land '&e%land%&a'."
+  untrusted: "%prefix%&eUntrusted &e%target% &afrom Land '&e%land%&a'."
+  invited: "%prefix%&aYou were invited to join Land '&e%land%&a'. Type &e/lands accept %land%&a."
+  banned: "%prefix%&cBanned &e%target% &cfrom Land '&e%land%&c'."
+  enter: "&aEntering &e%land% &7- &f%description%"
+  leave: "&7Leaving &e%land%"
+  protected: "%prefix%&cProtected by Land '&e%land%&c'!"
+
+  # Claims info and limits
+  claimed-count: "%prefix%&aClaimed &e%count% &achunk(s) for Land '&e%land%&a'!"
+  claims-header: "&6&lLAND CLAIMS &8» &e%land%"
+  claims-used: "&7Used: &f%used% &7/ Limit: &f%limit%"
+  claims-left: "&7Claims left: &a%left%"
+  border-shown: "&7The border of your chunk is shown with orange particles."
+  delete-no-permission: "%prefix%&cOnly the Land owner, a Land admin or a server admin can delete this Land."
+  unclaim-no-permission: "%prefix%&cOnly the Land owner, a Land admin, a trusted member or a server admin can unclaim chunks."
+  unclaim-all-no-permission: "%prefix%&cOnly the Land owner, a Land admin or a server admin can remove all chunks."
+
+  # Land bank
+  baltop-header: "&6&lLAND BANK TOP"
+  baltop-line: "&e%rank%. &f%land% &7- &6$%balance%"
+  baltop-empty: "&7No Land banks yet."
+  bank-deposited: "%prefix%&aDeposited &6$%amount% &ainto Land '&e%land%&a' bank. Bank: &6$%balance%"
+  bank-took: "%prefix%&aTook &6$%amount% &afrom Land '&e%land%&a' bank. Bank: &6$%balance%"
+  bank-empty: "%prefix%&cThe Land bank does not have &6$%amount%&c."
+  bank-no-economy: "%prefix%&cBank commands need an economy plugin (Vault)."
+  bank-usage: "%prefix%&eUsage: /bank <deposit|take|info> <amount>"
+  

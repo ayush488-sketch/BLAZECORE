@@ -1,0 +1,36 @@
+# ==============================================================================
+# BLAZECORE Server Information Commands (/store, /youtube, /media, /medel)
+# ==============================================================================
+
+store:
+  message:
+    - "&8&m----------------------------------------"
+    - "&6&lBLAZECORE STORE"
+    - "&7Support the server & unlock ranks, crates & perks:"
+    - "&ehttps://store.blazecore.example"
+    - "&8&m----------------------------------------"
+
+youtube:
+  message:
+    - "&8&m----------------------------------------"
+    - "&c&lBLAZECORE YOUTUBE"
+    - "&7Watch official SMP trailers, events & updates:"
+    - "&ehttps://youtube.com/@blazecore"
+    - "&8&m----------------------------------------"
+
+media:
+  message:
+    - "&8&m----------------------------------------"
+    - "&d&lBLAZECORE MEDIA PROGRAM"
+    - "&7Requirements for Media Rank:"
+    - "&7- &f500+ &7Subscribers or &f1,000+ &7Followers"
+    - "&7- &fAt least &f2 &7videos recorded on BLAZECORE"
+    - "&8&m----------------------------------------"
+
+medel:
+  message:
+    - "&8&m----------------------------------------"
+    - "&e&lMONTHLY MEDEL REWARD"
+    - "&7Claim &a2x Skeleton Spawners &7every &f30 days &7with &e/medel&7!"
+    - "&8&m----------------------------------------"
+    

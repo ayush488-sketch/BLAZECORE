@@ -56,6 +56,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private CustomOreManager customOreManager;
     private EnderChestManager enderChestManager;
     private Economy economy;
+    private boolean saveQueued = false;
 
     @Override
     public void onEnable() {
@@ -255,6 +256,21 @@ public final class BlazeCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
         registerCommand("lands", landsCommand, landsCommand);
+        registerCommand("claim", (sender, command, label, args) -> {
+            String[] forwarded = new String[args.length + 1];
+            forwarded[0] = "claim";
+            System.arraycopy(args, 0, forwarded, 1, args.length);
+            return landsCommand.onCommand(sender, command, label, forwarded);
+        }, null);
+        registerCommand("bank", (sender, command, label, args) -> {
+            String[] forwarded = new String[args.length + 1];
+            forwarded[0] = "bank";
+            if (args.length > 0) {
+                forwarded[1] = args[0].equalsIgnoreCase("take") ? "withdraw" : args[0];
+                System.arraycopy(args, 1, forwarded, 2, args.length - 1);
+            }
+            return landsCommand.onCommand(sender, command, label, forwarded);
+        }, null);
 
         if (getConfig().getBoolean("lands.particle-border-enabled", true)) {
             getServer().getScheduler().runTaskTimer(this, landsManager::showLandBorders, 40L, 20L);
@@ -270,6 +286,27 @@ public final class BlazeCorePlugin extends JavaPlugin {
         } catch (Throwable throwable) {
             getLogger().warning("Could not register PlaceholderAPI placeholders: " + throwable.getMessage());
         }
+    }
+
+    /**
+     * Saves player data shortly after a change. Many small changes are grouped into
+     * one write so the server tick and disk are not hit on every single event.
+     */
+    public void requestSave() {
+        if (saveQueued || !isEnabled()) {
+            return;
+        }
+        saveQueued = true;
+        long delay = Math.max(20L, getConfig().getLong("general.save-delay-ticks", 40L));
+        getServer().getScheduler().runTaskLater(this, () -> {
+            saveQueued = false;
+            if (playerDataManager != null) {
+                try {
+                    playerDataManager.saveAll();
+                } catch (Exception ignored) {
+                }
+            }
+        }, delay);
     }
 
     private void startAutoSaveTask() {

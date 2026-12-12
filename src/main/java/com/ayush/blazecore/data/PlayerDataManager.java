@@ -34,6 +34,7 @@ public final class PlayerDataManager {
     private final Map<UUID, Integer> dailyStreak = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastMedelClaim = new ConcurrentHashMap<>();
     private final Map<UUID, Set<String>> completedQuests = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, Integer>> questProgress = new ConcurrentHashMap<>();
     private final Map<UUID, Set<Integer>> claimedPlaytimeTiers = new ConcurrentHashMap<>();
     private final Map<UUID, Map<String, Boolean>> playerSettings = new ConcurrentHashMap<>();
     private final Map<String, UUID> firstDragonEggClaimers = new ConcurrentHashMap<>();
@@ -106,6 +107,20 @@ public final class PlayerDataManager {
             qSet.addAll(pSec.getStringList("completed-quests"));
             completedQuests.put(uuid, qSet);
 
+            ConfigurationSection qpSec = pSec.getConfigurationSection("quest-progress");
+            if (qpSec != null) {
+                Map<String, Integer> qpMap = new ConcurrentHashMap<>();
+                for (String questId : qpSec.getKeys(false)) {
+                    int value = qpSec.getInt(questId, 0);
+                    if (value > 0) {
+                        qpMap.put(questId, value);
+                    }
+                }
+                if (!qpMap.isEmpty()) {
+                    questProgress.put(uuid, qpMap);
+                }
+            }
+
             Set<Integer> tierSet = ConcurrentHashMap.newKeySet();
             for (Integer t : pSec.getIntegerList("claimed-playtime-tiers")) {
                 if (t != null) {
@@ -145,6 +160,8 @@ public final class PlayerDataManager {
         allUuids.addAll(bountyMoneyWon.keySet());
         allUuids.addAll(bountyMoneyLost.keySet());
         allUuids.addAll(playerSettings.keySet());
+        allUuids.addAll(completedQuests.keySet());
+        allUuids.addAll(questProgress.keySet());
 
         for (UUID uuid : allUuids) {
             if (uuid == null) {
@@ -166,6 +183,15 @@ public final class PlayerDataManager {
             dataConfig.set(base + ".daily-streak", dailyStreak.getOrDefault(uuid, 0));
             dataConfig.set(base + ".last-medel", lastMedelClaim.getOrDefault(uuid, 0L));
             dataConfig.set(base + ".completed-quests", new ArrayList<>(getCompletedQuests(uuid)));
+            dataConfig.set(base + ".quest-progress", null);
+            Map<String, Integer> progressMap = questProgress.get(uuid);
+            if (progressMap != null) {
+                for (Map.Entry<String, Integer> qp : progressMap.entrySet()) {
+                    if (qp.getKey() != null && qp.getValue() != null && qp.getValue() > 0) {
+                        dataConfig.set(base + ".quest-progress." + qp.getKey(), qp.getValue());
+                    }
+                }
+            }
             dataConfig.set(base + ".claimed-playtime-tiers", new ArrayList<>(getClaimedPlaytimeTiers(uuid)));
 
             Map<String, Boolean> sMap = playerSettings.get(uuid);
@@ -376,6 +402,33 @@ public final class PlayerDataManager {
         if (uuid != null && questId != null && !questId.isBlank()) {
             getCompletedQuests(uuid).add(questId);
         }
+    }
+
+    public int getQuestProgress(UUID uuid, String questId) {
+        if (uuid == null || questId == null) {
+            return 0;
+        }
+        Map<String, Integer> map = questProgress.get(uuid);
+        return map == null ? 0 : map.getOrDefault(questId, 0);
+    }
+
+    public void setQuestProgress(UUID uuid, String questId, int value) {
+        if (uuid == null || questId == null || questId.isBlank()) {
+            return;
+        }
+        Map<String, Integer> map = questProgress.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>());
+        if (value <= 0) {
+            map.remove(questId);
+        } else {
+            map.put(questId, value);
+        }
+    }
+
+    public Map<String, Integer> getQuestProgressMap(UUID uuid) {
+        if (uuid == null) {
+            return Collections.emptyMap();
+        }
+        return Collections.unmodifiableMap(questProgress.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>()));
     }
 
     public UUID getFirstDragonEggClaimer(String questId) {

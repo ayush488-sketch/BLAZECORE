@@ -207,7 +207,10 @@ public final class LandsListener implements Listener {
         if (event.getFrom().getChunk().getX() != event.getTo().getChunk().getX()
                 || event.getFrom().getChunk().getZ() != event.getTo().getChunk().getZ()) {
             if (landsManager.getAutoClaimPlayers().contains(player.getUniqueId())) {
-                landsManager.claimChunk(player, event.getTo().getChunk(), null);
+                if (landsManager.claimChunk(player, event.getTo().getChunk(), null)) {
+                    landsManager.saveAll();
+                    landsManager.showLandBorder(player);
+                }
             }
         }
 

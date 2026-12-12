@@ -168,4 +168,24 @@ lands:
   enter: "&aEntering &e%land% &7- &f%description%"
   leave: "&7Leaving &e%land%"
   protected: "%prefix%&cProtected by Land '&e%land%&c'!"
+
+  # Claims info and limits
+  claimed-count: "%prefix%&aClaimed &e%count% &achunk(s) for Land '&e%land%&a'!"
+  claims-header: "&6&lLAND CLAIMS &8» &e%land%"
+  claims-used: "&7Used: &f%used% &7/ Limit: &f%limit%"
+  claims-left: "&7Claims left: &a%left%"
+  border-shown: "&7The border of your chunk is shown with orange particles."
+  delete-no-permission: "%prefix%&cOnly the Land owner, a Land admin or a server admin can delete this Land."
+  unclaim-no-permission: "%prefix%&cOnly the Land owner, a Land admin, a trusted member or a server admin can unclaim chunks."
+  unclaim-all-no-permission: "%prefix%&cOnly the Land owner, a Land admin or a server admin can remove all chunks."
+
+  # Land bank
+  baltop-header: "&6&lLAND BANK TOP"
+  baltop-line: "&e%rank%. &f%land% &7- &6$%balance%"
+  baltop-empty: "&7No Land banks yet."
+  bank-deposited: "%prefix%&aDeposited &6$%amount% &ainto Land '&e%land%&a' bank. Bank: &6$%balance%"
+  bank-took: "%prefix%&aTook &6$%amount% &afrom Land '&e%land%&a' bank. Bank: &6$%balance%"
+  bank-empty: "%prefix%&cThe Land bank does not have &6$%amount%&c."
+  bank-no-economy: "%prefix%&cBank commands need an economy plugin (Vault)."
+  bank-usage: "%prefix%&eUsage: /bank <deposit|take|info> <amount>"
   

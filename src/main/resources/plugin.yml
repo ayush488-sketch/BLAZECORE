@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.5.0'
+version: '1.6.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
@@ -166,9 +166,19 @@ commands:
     usage: /sellwand give <player> <level> <amount>
     permission: blazecore.sellwand
 
+  claim:
+    description: Claim the chunk you stand in (or the chunk you face at a border)
+    usage: /claim [radius 0-4]
+    permission: blazecore.lands
+
+  bank:
+    description: Deposit or take money from your Land bank
+    usage: /bank <deposit|take> <amount>
+    permission: blazecore.lands
+
   lands:
     description: Complete Land Claiming, Nations and Wars GUI and commands
-    usage: /lands [menu|create|delete|claim|unclaim|autoclaim|selection|view|map|trust|untrust|accept|deny|ban|unban|role|flag|subarea|spawn|setspawn|unstuck|wild|chat|bank|taxes|rent|sell|top|nation|war|admin|reload|help|here|list|inspect|rename|desc|transfer|kick|invite]
+    usage: /lands [menu|create|delete|claim|claims|unclaim|autoclaim|selection|view|map|trust|untrust|accept|deny|ban|unban|role|flag|subarea|spawn|setspawn|unstuck|wild|chat|bank|baltop|taxes|rent|sell|top|nation|war|admin|reload|help|here|list|inspect|rename|desc|transfer|kick|invite]
     aliases: [land]
     permission: blazecore.lands
 

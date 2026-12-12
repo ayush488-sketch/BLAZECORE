@@ -1,0 +1,258 @@
+name: BLAZECORE
+version: '1.6.0'
+main: com.ayush.blazecore.BlazeCorePlugin
+api-version: '1.21'
+authors: [Ayush]
+description: Complete 10-Module SMP Core with Full Lands System for PaperMC 1.21.11
+softdepend: [Vault, PlaceholderAPI, PvPManager, ExcellentCrates]
+loadbefore: [Essentials, EssentialsX]
+
+commands:
+  blazecore:
+    description: Main BLAZECORE admin command
+    usage: /blazecore <reload|version|help>
+    aliases: [bcore]
+    permission: blazecore.admin
+
+  quests:
+    description: Open Quests GUI or manage quest commands
+    usage: /quests [help|reload|version]
+    aliases: [quest]
+    permission: blazecore.quests
+
+  coinflip:
+    description: Open Coinflip GUI or manage bets
+    usage: /coinflip [create <amount>|remove all|reload|version]
+    aliases: [cf]
+    permission: blazecore.coinflip
+
+  bounty:
+    description: Place, remove, and view player bounties
+    usage: /bounty [add <player> <amount>|remove <player>|reload|version]
+    permission: blazecore.bounty
+
+  bounties:
+    description: View bounty claim and death leaderboards
+    usage: /bounties leaderboard [claims|deaths]
+    permission: blazecore.bounties
+
+  bal:
+    description: View your current balance
+    usage: /bal
+    aliases: [balance]
+    permission: blazecore.balance
+
+  baltop:
+    description: Open the balance leaderboard
+    usage: /baltop
+    permission: blazecore.balance
+
+  shardstop:
+    description: Open the shard leaderboard
+    usage: /shardstop
+    permission: blazecore.shardstop
+
+  kill:
+    description: Open a confirmation menu to kill yourself
+    usage: /kill
+    permission: blazecore.kill
+
+  customenchantment:
+    description: Give custom enchantment books (operators only)
+    usage: /customenchantment give <player> <type> <amount>
+    aliases: [customenchant]
+    permission: blazecore.customenchantment
+
+  mail:
+    description: Send mail to online or offline players or delete mail you sent
+    usage: /mail <send <player> <message>|delete all>
+    permission: blazecore.mail
+
+  mails:
+    description: View your mailbox
+    usage: /mails
+    permission: blazecore.mail
+
+  afkzone:
+    description: Manage AFK zones and wand
+    usage: /afkzone <create|delete|wand|help|reload|version>
+    permission: blazecore.afkzone.admin
+
+  shardshop:
+    description: Open the Shard and Spawner shop
+    usage: /shardshop
+    aliases: [afkshop]
+    permission: blazecore.shardshop
+
+  daily:
+    description: Claim 24-hour daily shards
+    usage: /daily
+    permission: blazecore.daily
+
+  dailyrewards:
+    description: Open Daily Rewards GUI
+    usage: /dailyrewards [help|reload|version]
+    permission: blazecore.dailyrewards
+
+  playtimerewards:
+    description: Open 200-tier Playtime Rewards GUI
+    usage: /playtimerewards
+    permission: blazecore.playtimerewards
+
+  stats:
+    description: View player statistics GUI
+    usage: /stats [player]
+    aliases: [profile]
+    permission: blazecore.stats
+
+  level:
+    description: View player level or leaderboard
+    usage: /level [player|leaderboard]
+    permission: blazecore.level
+
+  playtime:
+    description: View playtime or leaderboard
+    usage: /playtime [leaderboard]
+    permission: blazecore.playtime
+
+  killstreak:
+    description: View killstreak or leaderboard
+    usage: /killstreak [player|leaderboard]
+    permission: blazecore.killstreak
+
+  settings:
+    description: Open personal player settings GUI
+    usage: /settings
+    permission: blazecore.settings
+
+  store:
+    description: View server store link
+    usage: /store
+    permission: blazecore.info
+
+  youtube:
+    description: View server YouTube link
+    usage: /youtube
+    permission: blazecore.info
+
+  media:
+    description: View media rank info
+    usage: /media
+    permission: blazecore.info
+
+  medel:
+    description: Claim monthly 2 free skeleton spawners
+    usage: /medel
+    permission: blazecore.medel
+
+  announcement:
+    description: Broadcast screen title and Ender Dragon sound
+    usage: /announcement <message>
+    aliases: [annoucement]
+    permission: blazecore.announcement
+
+  duel:
+    description: Challenge a player to a 1v1 duel
+    usage: /duel <player|accept|deny|bet>
+    permission: blazecore.duel
+
+  specialweapons:
+    description: Give custom special weapons and armor
+    usage: /specialweapons give <player> <type> <amount>
+    permission: blazecore.specialweapons
+
+  sellwand:
+    description: Give non-stackable Sellwands
+    usage: /sellwand give <player> <level> <amount>
+    permission: blazecore.sellwand
+
+  claim:
+    description: Claim the chunk you stand in (or the chunk you face at a border)
+    usage: /claim [radius 0-4]
+    permission: blazecore.lands
+
+  bank:
+    description: Deposit or take money from your Land bank
+    usage: /bank <deposit|take> <amount>
+    permission: blazecore.lands
+
+  lands:
+    description: Complete Land Claiming, Nations and Wars GUI and commands
+    usage: /lands [menu|create|delete|claim|claims|unclaim|autoclaim|selection|view|map|trust|untrust|accept|deny|ban|unban|role|flag|subarea|spawn|setspawn|unstuck|wild|chat|bank|baltop|taxes|rent|sell|top|nation|war|admin|reload|help|here|list|inspect|rename|desc|transfer|kick|invite]
+    aliases: [land]
+    permission: blazecore.lands
+
+permissions:
+  blazecore.admin:
+    default: op
+  blazecore.quests:
+    default: true
+  blazecore.quests.admin:
+    default: op
+  blazecore.coinflip:
+    default: true
+  blazecore.coinflip.admin:
+    default: op
+  blazecore.bounty:
+    default: true
+  blazecore.bounty.admin:
+    default: op
+  blazecore.bounties:
+    default: true
+  blazecore.balance:
+    default: true
+  blazecore.shardstop:
+    default: true
+  blazecore.kill:
+    default: true
+  blazecore.customenchantment:
+    default: op
+  blazecore.mail:
+    default: true
+  blazecore.afkzone.admin:
+    default: op
+  blazecore.shardshop:
+    default: true
+  blazecore.daily:
+    default: true
+  blazecore.dailyrewards:
+    default: true
+  blazecore.dailyrewards.admin:
+    default: op
+  blazecore.playtimerewards:
+    default: true
+  blazecore.stats:
+    default: true
+  blazecore.level:
+    default: true
+  blazecore.playtime:
+    default: true
+  blazecore.killstreak:
+    default: true
+  blazecore.settings:
+    default: true
+  blazecore.info:
+    default: true
+  blazecore.medel:
+    default: true
+  blazecore.announcement:
+    default: op
+  blazecore.duel:
+    default: true
+  blazecore.specialweapons:
+    default: op
+  blazecore.sellwand:
+    default: op
+  blazecore.lands:
+    default: true
+  blazecore.lands.admin:
+    default: op
+  blazecore.lands.bypass:
+    default: op
+  blazecore.lands.wild:
+    default: true
+  blazecore.lands.nation:
+    default: true
+  blazecore.lands.war:
+    default: true
+    

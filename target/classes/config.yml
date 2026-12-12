@@ -1,0 +1,327 @@
+# ==============================================================================
+# BLAZECORE Master Configuration (PaperMC 1.21.11 | Java 25)
+# Every single module & mechanic below can be edited freely.
+# ==============================================================================
+
+general:
+  auto-save-interval-seconds: 300
+  prevent-afk-kick: true
+  default-world: "world"
+
+# ------------------------------------------------------------------------------
+# MODULE 1: QUESTS (1000+ Quests + Challenge Server-First Dragon Egg Lock)
+# ------------------------------------------------------------------------------
+quests:
+  enabled: true
+  gui-title: "&8&lBLAZE QUESTS"
+  rarities:
+    easy:
+      display-name: "&a&lEASY"
+      min-reward-money: 500.0
+      max-reward-money: 2000.0
+      min-reward-shards: 5
+      max-reward-shards: 15
+    medium:
+      display-name: "&e&lMEDIUM"
+      min-reward-money: 2500.0
+      max-reward-money: 7500.0
+      min-reward-shards: 15
+      max-reward-shards: 35
+    hard:
+      display-name: "&6&lHARD"
+      min-reward-money: 8000.0
+      max-reward-money: 20000.0
+      min-reward-shards: 35
+      max-reward-shards: 75
+    extreme:
+      display-name: "&c&lEXTREME"
+      min-reward-money: 25000.0
+      max-reward-money: 60000.0
+      min-reward-shards: 75
+      max-reward-shards: 150
+    mythic:
+      display-name: "&5&lMYTHIC"
+      min-reward-money: 75000.0
+      max-reward-money: 200000.0
+      min-reward-shards: 150
+      max-reward-shards: 350
+    challenge:
+      display-name: "&4&lCHALLENGE"
+      min-reward-money: 250000.0
+      max-reward-money: 1000000.0
+      min-reward-shards: 400
+      max-reward-shards: 1000
+      first-completion-dragon-egg: true
+
+# ------------------------------------------------------------------------------
+# MODULE 2: COINFLIP (/cf, /coinflip)
+# ------------------------------------------------------------------------------
+coinflip:
+  enabled: true
+  gui-title: "&8&lCOINFLIP ARENA"
+  rolling-gui-title: "&6&lFLIPPING COIN..."
+  gui-description: "&7Click to accept this coinflip!"
+  min-bet: 100.0
+  max-bet: 1000000000.0
+  win-chance: 50.0
+  roll-duration-ticks: 60
+  tax-percent: 0.0
+
+bounty:
+  enabled: true
+  gui-title: "&8&lPLAYER BOUNTIES"
+  gui-description: "&7Defeat this player to claim their bounty."
+  gui-items-per-page: 45
+  min-amount: 1.0
+
+combat:
+  shard-tools-disabled: true
+  combat-duration-seconds: 10
+  shard-tool-blocked-message: "%prefix%&cShard tools are disabled while you are in combat."
+
+item-stacking:
+  enabled: true
+
+custom-enchantments:
+  enabled: true
+  loot:
+    enabled: true
+  loot-chances:
+    PHOTOSYNTHESIS: 0.06
+    POWER_OF_STRENGTH: 0.05
+    HASTEFUL: 1.2
+    THORNS_PLUS: 0.321
+    FLYING_BLADE: 0.02
+  flying-blade-active-seconds: 3
+
+mail:
+  gui-title: "&8&lYOUR MAIL"
+  max-message-length: 1000
+
+custom-ores:
+  enabled: true
+  # Rates are rolled after each 20 newly generated chunks, separately per world.
+  uranium:
+    chance-per-20-chunks: 3.6
+  formidi:
+    chance-per-20-chunks: 1.63
+  # One generation attempt every 20 newly generated Nether chunks.
+  platinum:
+    chance-per-20-chunks: 100.0
+
+# ------------------------------------------------------------------------------
+# MODULE 3: BIGGER ENDER CHESTS
+# ------------------------------------------------------------------------------
+enderchest:
+  enabled: true
+  slots: 54
+  title: "&8&lEXPANDED ENDER CHEST"
+
+# ------------------------------------------------------------------------------
+# MODULE 4A: AFK ZONES & DAILY SHARDS (/daily)
+# ------------------------------------------------------------------------------
+afk-zones:
+  enabled: true
+  default-shard-interval-seconds: 120
+  default-shards-per-tick: 5
+  particle-type: "VILLAGER_HAPPY"
+  wand-material: "BLAZE_ROD"
+  wand-name: "&6&lAFK ZONE SELECTION WAND"
+
+daily-shards:
+  enabled: true
+  amount: 50
+  cooldown-hours: 24
+
+# ------------------------------------------------------------------------------
+# MODULE 4B: VIRTUAL SPAWNERS & SHARD SHOP (/shardshop)
+# ------------------------------------------------------------------------------
+spawners:
+  enabled: true
+  gui-title: "&8&lVIRTUAL SPAWNERS"
+  max-per-player: 50
+  default-interval-seconds: 60
+
+shard-shop:
+  enabled: true
+  gui-title: "&8&lSHARD SHOP"
+  expiring-tools:
+    enabled: true
+    default-days: 7
+    warn-before-hours: 24
+
+# ------------------------------------------------------------------------------
+# MODULE 5 & 6: DAILY REWARDS & PLAYTIME REWARDS (200 Levels / 500 Hours)
+# ------------------------------------------------------------------------------
+daily-rewards:
+  enabled: true
+  gui-title: "&8&lDAILY REWARDS"
+  cooldown-hours: 24
+  money: 10000.0
+  xp-levels: 30
+  rotating-items:
+    day-1:
+      material: GOLDEN_APPLE
+      amount: 4
+      name: "&6Daily Golden Apples"
+    day-2:
+      material: DIAMOND
+      amount: 8
+      name: "&bDaily Diamonds"
+    day-3:
+      material: ENCHANTED_GOLDEN_APPLE
+      amount: 1
+      name: "&dDaily Enchanted Apple"
+    day-4:
+      material: NETHERITE_SCRAP
+      amount: 2
+      name: "&cDaily Netherite Scrap"
+    day-5:
+      material: EXPERIENCE_BOTTLE
+      amount: 32
+      name: "&aDaily XP Bottles"
+    day-6:
+      material: TOTEM_OF_UNDYING
+      amount: 1
+      name: "&eDaily Totem"
+    day-7:
+      material: NETHERITE_INGOT
+      amount: 1
+      name: "&4Daily Netherite Ingot"
+
+playtime-rewards:
+  enabled: true
+  gui-title: "&8&lPLAYTIME REWARDS (200 TIERS)"
+  max-levels: 200
+  max-hours: 500
+  base-money-per-tier: 2500.0
+  base-xp-per-tier: 5
+  base-shards-per-tier: 15
+
+# ------------------------------------------------------------------------------
+# MODULE 7: STATS, LEVELS, KILLSTREAK, SETTINGS & MONTHLY MEDEL
+# ------------------------------------------------------------------------------
+levels:
+  max-level: 200
+  hours-per-level: 2.5
+
+killstreak:
+  broadcast-every: 5
+  reset-on-death: true
+
+settings:
+  gui-title: "&8&lPLAYER SETTINGS"
+  default-scoreboard: true
+  default-trade-requests: true
+  default-duel-requests: true
+  default-land-chat: false
+
+medel:
+  enabled: true
+  cooldown-days: 30
+  spawner-type: "SKELETON"
+  spawner-amount: 2
+
+# ------------------------------------------------------------------------------
+# MODULE 8: DUELS (/duel)
+# ------------------------------------------------------------------------------
+duels:
+  enabled: true
+  request-expire-seconds: 60
+  spawn-world: "world"
+  spawn-protection-radius: 50
+  min-bet: 0.0
+  max-bet: 500000000.0
+  allow-outside-spawn-only: true
+
+# ------------------------------------------------------------------------------
+# MODULE 9A: CUSTOM SPECIAL WEAPONS & ARMOR (/specialweapons)
+# ------------------------------------------------------------------------------
+special-weapons:
+  enabled: true
+  max-enchant-level: 10
+  use-resource-pack: false
+
+# ------------------------------------------------------------------------------
+# MODULE 9B: NON-STACKABLE SELLWANDS (/sellwand)
+# ------------------------------------------------------------------------------
+sellwand:
+  enabled: true
+  level-1:
+    uses: 5
+    multiplier: 2.0
+    name: "&6&lSELLWAND &7[&eLevel 1&7]"
+  level-2:
+    uses: 50
+    multiplier: 3.0
+    name: "&c&lSELLWAND &7[&6Level 2&7]"
+  default-prices:
+    COBBLESTONE: 1.0
+    STONE: 1.5
+    COAL: 5.0
+    IRON_INGOT: 15.0
+    GOLD_INGOT: 25.0
+    DIAMOND: 100.0
+    EMERALD: 120.0
+    NETHERITE_INGOT: 1000.0
+    BONE: 4.0
+    ARROW: 2.0
+    ROTTEN_FLESH: 2.0
+    GUNPOWDER: 8.0
+    STRING: 3.0
+    SPIDER_EYE: 5.0
+    ENDER_PEARL: 20.0
+    BLAZE_ROD: 30.0
+    WHEAT: 3.0
+    CARROT: 3.0
+    POTATO: 3.0
+    SUGAR_CANE: 4.0
+    MELON_SLICE: 2.0
+    PUMPKIN: 6.0
+    CACTUS: 5.0
+
+# ------------------------------------------------------------------------------
+# MODULE 10: FULL LANDS SYSTEM (Claiming, Subareas, Roles/Flags, Bank, Nations, Wars)
+# ------------------------------------------------------------------------------
+lands:
+  enabled: true
+  gui-title: "&8&lLANDS MANAGEMENT"
+  claim-cost-per-chunk: 250.0
+  unclaim-refund-percent: 50.0
+  upkeep-interval-hours: 24
+  upkeep-per-chunk: 50.0
+  auto-unclaim-on-unpaid-upkeep: false
+  # How many chunks the default rank can claim. 0 means no limit.
+  max-claims-default: 10
+  # A player standing this close to a chunk edge claims the next chunk he faces.
+  claim-border-distance: 1.5
+  # Extra claim limits for ranks. A player gets the highest limit that matches.
+  # Option A: give the rank a permission node like blazecore.lands.claims.50 in LuckPerms.
+  # Option B: put a permission name here with its limit, for example:
+  #   claim-limits:
+  #     blazecore.claims.vip: 50
+  #     blazecore.claims.mvp: 100
+  claim-limits: {}
+  min-y: -64
+  max-y: 320
+  particle-border-enabled: true
+  rtp-enabled: true
+  rtp-min-radius: 250
+  rtp-max-radius: 5000
+  rent:
+    # Pay out rent from the renter to the Land bank, once every rent-cycle-hours.
+    enabled: true
+    cycle-hours: 24
+  taxes:
+    # Take land tax-rate percent of the Land bank on every tax-cycle-hours.
+    enabled: false
+    cycle-hours: 24
+  nations:
+    enabled: true
+    creation-cost: 25000.0
+    upkeep-per-member: 100.0
+  wars:
+    enabled: true
+    declaration-cost: 10000.0
+    capture-flag-seconds: 120
+    

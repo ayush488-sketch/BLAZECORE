@@ -1,0 +1,58 @@
+# ==============================================================================
+# BLAZECORE Shard Shop & Custom Expiring Tools Configuration
+# ==============================================================================
+
+shop:
+  enabled: true
+  gui-title: "&8&lSHARD SHOP"
+  items:
+    expiring-pickaxe:
+      slot: 10
+      material: "NETHERITE_PICKAXE"
+      name: "&b&lSHARD PICKAXE &7(&e7 Days&7)"
+      shard-cost: 300
+      expiring: true
+      duration-days: 7
+      enchants:
+        EFFICIENCY: 6
+        FORTUNE: 4
+        UNBREAKING: 5
+    expiring-sword:
+      slot: 12
+      material: "NETHERITE_SWORD"
+      name: "&c&lSHARD BLADE &7(&e7 Days&7)"
+      shard-cost: 350
+      expiring: true
+      duration-days: 7
+      enchants:
+        SHARPNESS: 6
+        LOOTING: 4
+        UNBREAKING: 5
+    expiring-axe:
+      slot: 14
+      material: "NETHERITE_AXE"
+      name: "&6&lSHARD CLEAVER &7(&e7 Days&7)"
+      shard-cost: 350
+      expiring: true
+      duration-days: 7
+      enchants:
+        EFFICIENCY: 6
+        SHARPNESS: 5
+        UNBREAKING: 5
+    skeleton-spawner-item:
+      slot: 16
+      material: "SPAWNER"
+      name: "&f&lVIRTUAL SKELETON SPAWNER"
+      shard-cost: 250
+      expiring: false
+      duration-days: 0
+      spawner-type: "SKELETON"
+    blaze-spawner-item:
+      slot: 22
+      material: "SPAWNER"
+      name: "&6&lVIRTUAL BLAZE SPAWNER"
+      shard-cost: 750
+      expiring: false
+      duration-days: 0
+      spawner-type: "BLAZE"
+      

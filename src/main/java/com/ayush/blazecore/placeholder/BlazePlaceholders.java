@@ -64,7 +64,16 @@ public final class BlazePlaceholders extends PlaceholderExpansion {
             case "land_members" -> landValue(player, "members");
             case "land_here", "land_at" -> landValue(player, "here");
             case "in_land" -> landValue(player, "in");
-            default -> null;
+            case "land_bank", "land_bank_balance", "land_balance", "bank" -> landValue(player, "bank");
+            case "land_bank_formatted", "bank_formatted" -> landValue(player, "bank_formatted");
+            case "land_tax", "land_tax_rate" -> landValue(player, "tax");
+            case "land_rent", "land_rent_price" -> landValue(player, "rent");
+            case "land_owner" -> landValue(player, "owner");
+            case "land_chunks", "land_chunks_max" -> landValue(player, "limit");
+            case "land_description", "land_desc" -> landValue(player, "description");
+            case "land_claim_cost" -> landValue(player, "cost");
+            case "land_here_owner" -> landValue(player, "here_owner");
+            default -> "";
         };
     }
 
@@ -81,25 +90,51 @@ public final class BlazePlaceholders extends PlaceholderExpansion {
         if ("in".equals(type)) {
             return here != null ? "true" : "false";
         }
+        int limit = landsManager.getClaimLimit(player);
+        if ("here_owner".equals(type)) {
+            if (here == null || here.getOwnerId() == null) {
+                return "None";
+            }
+            org.bukkit.OfflinePlayer owner = org.bukkit.Bukkit.getOfflinePlayer(here.getOwnerId());
+            return owner.getName() != null ? owner.getName() : "None";
+        }
+        if ("cost".equals(type)) {
+            return String.format(Locale.US, "%.2f",
+                    plugin.getConfig().getDouble("lands.claim-cost-per-chunk", 0.0));
+        }
         if (land == null) {
             return switch (type) {
                 case "name" -> "None";
                 case "role" -> "NONE";
                 case "nation" -> "None";
-                case "limit" -> String.valueOf(landsManager.getClaimLimit(player));
+                case "description" -> "None";
+                case "owner" -> "None";
+                case "limit" -> String.valueOf(limit);
+                case "name_here" -> here != null ? here.getName() : "Wilderness";
                 default -> "0";
             };
         }
         int used = land.getChunks().size();
-        int limit = landsManager.getClaimLimit(player);
+        boolean unlimited = limit <= 0;
         return switch (type) {
             case "name" -> land.getName();
             case "used" -> String.valueOf(used);
             case "limit" -> String.valueOf(limit);
-            case "left" -> limit <= 0 ? "0" : String.valueOf(Math.max(0, limit - used));
+            case "left" -> unlimited ? "unlimited" : String.valueOf(Math.max(0, limit - used));
             case "role" -> land.getRoleOf(player.getUniqueId());
             case "nation" -> land.getNationName() == null ? "None" : land.getNationName();
             case "members" -> String.valueOf(land.getMemberRoles().size());
+            case "description" -> land.getDescription();
+            case "owner" -> {
+                org.bukkit.OfflinePlayer owner = land.getOwnerId() == null
+                        ? null : org.bukkit.Bukkit.getOfflinePlayer(land.getOwnerId());
+                yield owner == null || owner.getName() == null ? "None" : owner.getName();
+            }
+            case "bank" -> String.format(Locale.US, "%.2f", land.getBankBalance());
+            case "bank_formatted" -> String.format(Locale.US, "%,.2f", land.getBankBalance());
+            case "tax" -> String.format(Locale.US, "%.1f", land.getTaxRate());
+            case "rent" -> land.getRentPrice() == null
+                    ? "0.00" : String.format(Locale.US, "%.2f", land.getRentPrice());
             default -> "";
         };
     }

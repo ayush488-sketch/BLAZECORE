@@ -1,0 +1,30 @@
+# ==============================================================================
+# BLAZECORE AFK Zone Global Configuration
+# Individual zones are saved under plugins/BLAZECORE/afkzones/<name>.yml
+# ==============================================================================
+
+global:
+  enabled: true
+  check-interval-ticks: 20
+  default-shards-per-reward: 5
+  default-reward-interval-seconds: 120
+  particle-type: "HAPPY_VILLAGER"
+  particle-count: 4
+  block-non-afk-commands: false
+  allowed-commands:
+    - "/afkzone"
+    - "/shardshop"
+    - "/daily"
+    - "/stats"
+    - "/playtime"
+    - "/level"
+    - "/settings"
+
+wand:
+  material: "BLAZE_ROD"
+  display-name: "&6&lAFK ZONE WAND"
+  lore:
+    - "&7Left-Click block: &aSet Position 1"
+    - "&7Right-Click block: &eSet Position 2"
+    - "&7Then use &f/afkzone create <name>"
+    

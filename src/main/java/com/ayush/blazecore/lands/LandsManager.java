@@ -507,7 +507,7 @@ public final class LandsManager {
     }
 
     public int getClaimLimit(Player player) {
-        int limit = plugin.getConfig().getInt("lands.max-claims-default", 25);
+        int limit = plugin.getConfig().getInt("lands.max-claims-default", 10);
         if (player == null) return limit;
         // Rank permission nodes: blazecore.lands.claims.<number>
         for (PermissionAttachmentInfo info : player.getEffectivePermissions()) {
@@ -589,22 +589,38 @@ public final class LandsManager {
 
     public void showLandBorders() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            LandData land = getLandAt(player.getLocation());
-            if (land == null) continue;
-            World world = player.getWorld();
-            Chunk chunk = player.getLocation().getChunk();
-            if (!land.getChunks().contains(ChunkKey.fromChunk(chunk))) continue;
-            int minX = chunk.getX() << 4;
-            int minZ = chunk.getZ() << 4;
-            double y = player.getLocation().getY() + 1.0;
-            Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(255, 120, 0), 1.0f);
-            for (int i = 0; i <= 16; i += 2) {
-                drawBorderParticle(player, dust, world, minX + i, y, minZ);
-                drawBorderParticle(player, dust, world, minX + i, y, minZ + 16);
-                drawBorderParticle(player, dust, world, minX, y, minZ + i);
-                drawBorderParticle(player, dust, world, minX + 16, y, minZ + i);
-            }
+            showLandBorder(player);
         }
+    }
+
+    /** Draws the particle border of the claimed chunk the player stands in. */
+    public void showLandBorder(Player player) {
+        if (player == null) return;
+        LandData land = getLandAt(player.getLocation());
+        if (land == null) return;
+        World world = player.getWorld();
+        Chunk chunk = player.getLocation().getChunk();
+        if (!land.getChunks().contains(ChunkKey.fromChunk(chunk))) return;
+        int minX = chunk.getX() << 4;
+        int minZ = chunk.getZ() << 4;
+        double y = player.getLocation().getY() + 1.0;
+        Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(255, 120, 0), 1.0f);
+        for (int i = 0; i <= 16; i += 2) {
+            drawBorderParticle(player, dust, world, minX + i, y, minZ);
+            drawBorderParticle(player, dust, world, minX + i, y, minZ + 16);
+            drawBorderParticle(player, dust, world, minX, y, minZ + i);
+            drawBorderParticle(player, dust, world, minX + 16, y, minZ + i);
+        }
+    }
+
+    /** Lands sorted from the biggest bank balance to the smallest. */
+    public List<LandData> getLandsByBankBalance(int limit) {
+        List<LandData> sorted = new ArrayList<>(landsByName.values());
+        sorted.sort(Comparator.comparingDouble(LandData::getBankBalance).reversed());
+        if (limit > 0 && sorted.size() > limit) {
+            return sorted.subList(0, limit);
+        }
+        return sorted;
     }
 
     private void drawBorderParticle(Player player, Particle.DustOptions dust, World world, double x, double y, double z) {

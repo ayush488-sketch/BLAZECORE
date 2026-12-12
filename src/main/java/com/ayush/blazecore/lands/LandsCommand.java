@@ -26,9 +26,9 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class LandsCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "menu", "create", "delete", "claim", "unclaim", "autoclaim", "selection", "view", "map",
+            "menu", "create", "delete", "claim", "claims", "unclaim", "autoclaim", "selection", "view", "map",
             "trust", "untrust", "accept", "deny", "ban", "unban", "role", "flag", "subarea",
-            "spawn", "setspawn", "unstuck", "wild", "chat", "bank", "taxes", "rent", "sell",
+            "spawn", "setspawn", "unstuck", "wild", "chat", "bank", "baltop", "banktop", "taxes", "rent", "sell",
             "top", "nation", "war", "admin", "reload", "help",
             "here", "list", "inspect", "rename", "desc", "transfer", "kick", "invite"
     );
@@ -93,6 +93,8 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
             }
             case "delete" -> handleDelete(player, args);
             case "claim" -> handleClaim(player, args);
+            case "claims" -> handleClaims(player);
+            case "baltop", "banktop" -> handleBaltop(player, args);
             case "unclaim" -> handleUnclaim(player, args);
             case "autoclaim" -> {
                 if (landsManager.getAutoClaimPlayers().remove(player.getUniqueId())) {
@@ -188,8 +190,10 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
             return;
         }
         boolean owner = land.getOwnerId() != null && land.getOwnerId().equals(player.getUniqueId());
-        if (!owner && !isAdmin(player)) {
-            player.sendMessage(ConfigManager.color("&cOnly the Land owner can delete this Land."));
+        boolean landAdmin = "ADMIN".equals(land.getRoleOf(player.getUniqueId()));
+        if (!owner && !landAdmin && !isAdmin(player)) {
+            player.sendMessage(configManager.getMessage("lands.delete-no-permission",
+                    "&cOnly the Land owner, a Land admin or a server admin can delete this Land."));
             return;
         }
         if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
@@ -216,18 +220,119 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 return;
             }
         }
-        org.bukkit.Chunk center = player.getLocation().getChunk();
+        org.bukkit.Chunk center = radius == 0 ? resolveClaimChunk(player) : player.getLocation().getChunk();
         int claimed = 0;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 org.bukkit.Chunk chunk = player.getWorld().getChunkAt(center.getX() + dx, center.getZ() + dz);
-                if (landsManager.getLandAt(chunk.getBlock(8, 64, 8).getLocation()) != null) continue;
+                LandsManager.LandData claimedBy = landsManager.getLandAt(chunk.getBlock(8, 64, 8).getLocation());
+                if (claimedBy != null) {
+                    if (radius == 0) {
+                        player.sendMessage(configManager.getMessage("lands.already-claimed",
+                                        "%prefix%&cThis chunk is already claimed!")
+                                .replace("%land%", claimedBy.getName()));
+                    }
+                    continue;
+                }
                 if (landsManager.claimChunk(player, chunk, land)) claimed++;
             }
         }
         if (claimed > 0) {
             landsManager.saveAll();
-            player.sendMessage(ConfigManager.color("&aClaimed &e" + claimed + " &achunk(s) for '&e" + land.getName() + "&a'."));
+            player.sendMessage(configManager.getMessage("lands.claimed-count",
+                            "%prefix%&aClaimed &e%count% &achunk(s) for Land '&e%land%&a'!")
+                    .replace("%count%", String.valueOf(claimed))
+                    .replace("%land%", land.getName()));
+            landsManager.showLandBorder(player);
+            sendClaimsInfo(player, land);
+        }
+    }
+
+    /**
+     * Chunk to claim: the chunk the player stands in. When the player stands at the
+     * edge of that chunk and faces the next chunk, the next chunk is claimed instead.
+     */
+    private org.bukkit.Chunk resolveClaimChunk(Player player) {
+        Location loc = player.getLocation();
+        org.bukkit.Chunk chunk = loc.getChunk();
+        double border = Math.max(0.0, Math.min(15.0,
+                plugin.getConfig().getDouble("lands.claim-border-distance", 1.5)));
+        if (border <= 0.0) return chunk;
+        double localX = loc.getX() - (chunk.getX() << 4);
+        double localZ = loc.getZ() - (chunk.getZ() << 4);
+        double yaw = Math.toRadians(loc.getYaw());
+        double dirX = -Math.sin(yaw);
+        double dirZ = Math.cos(yaw);
+        int stepX = 0;
+        int stepZ = 0;
+        if (dirX > 0.35 && localX >= 16.0 - border) {
+            stepX = 1;
+        } else if (dirX < -0.35 && localX <= border) {
+            stepX = -1;
+        }
+        if (dirZ > 0.35 && localZ >= 16.0 - border) {
+            stepZ = 1;
+        } else if (dirZ < -0.35 && localZ <= border) {
+            stepZ = -1;
+        }
+        if (stepX == 0 && stepZ == 0) return chunk;
+        return player.getWorld().getChunkAt(chunk.getX() + stepX, chunk.getZ() + stepZ);
+    }
+
+    private void handleClaims(Player player) {
+        LandsManager.LandData land = landsManager.getPrimaryLandOf(player.getUniqueId());
+        if (land == null) {
+            land = landsManager.getLandAt(player.getLocation());
+        }
+        if (land == null) {
+            player.sendMessage(configManager.getMessage("lands.no-land",
+                    "%prefix%&cYou do not own a Land yet. Use &e/lands create <name>&c."));
+            return;
+        }
+        sendClaimsInfo(player, land);
+        landsManager.showLandBorder(player);
+        player.sendMessage(configManager.getMessage("lands.border-shown",
+                "&7The border of your chunk is shown with orange particles."));
+    }
+
+    private void sendClaimsInfo(Player player, LandsManager.LandData land) {
+        int used = land.getChunks().size();
+        int limit = landsManager.getClaimLimit(player);
+        player.sendMessage(configManager.getMessage("lands.claims-header",
+                        "&6&lLAND CLAIMS &8» &e%land%")
+                .replace("%land%", land.getName()));
+        player.sendMessage(configManager.getMessage("lands.claims-used",
+                        "&7Used: &f%used% &7/ Limit: &f%limit%")
+                .replace("%used%", String.valueOf(used))
+                .replace("%limit%", limit <= 0 ? "unlimited" : String.valueOf(limit)));
+        player.sendMessage(configManager.getMessage("lands.claims-left",
+                        "&7Claims left: &a%left%")
+                .replace("%left%", limit <= 0 ? "unlimited" : String.valueOf(Math.max(0, limit - used))));
+    }
+
+    private void handleBaltop(Player player, String[] args) {
+        int amount = 10;
+        if (args.length >= 2) {
+            try {
+                amount = Math.max(1, Math.min(50, Integer.parseInt(args[1])));
+            } catch (NumberFormatException ex) {
+                player.sendMessage(ConfigManager.color("&cUsage: /lands baltop [amount]"));
+                return;
+            }
+        }
+        List<LandsManager.LandData> top = landsManager.getLandsByBankBalance(amount);
+        if (top.isEmpty()) {
+            player.sendMessage(configManager.getMessage("lands.baltop-empty", "&7No Land banks yet."));
+            return;
+        }
+        player.sendMessage(configManager.getMessage("lands.baltop-header", "&6&lLAND BANK TOP"));
+        int rank = 1;
+        for (LandsManager.LandData land : top) {
+            player.sendMessage(configManager.getMessage("lands.baltop-line",
+                            "&e%rank%. &f%land% &7- &6$%balance%")
+                    .replace("%rank%", String.valueOf(rank++))
+                    .replace("%land%", land.getName())
+                    .replace("%balance%", formatMoney(land.getBankBalance())));
         }
     }
 
@@ -235,6 +340,13 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         if (args.length >= 2 && args[1].equalsIgnoreCase("all")) {
             LandsManager.LandData owned = ownedLand(player);
             if (owned == null) return;
+            boolean owner = owned.getOwnerId() != null && owned.getOwnerId().equals(player.getUniqueId());
+            boolean landAdmin = "ADMIN".equals(owned.getRoleOf(player.getUniqueId()));
+            if (!owner && !landAdmin && !isAdmin(player)) {
+                player.sendMessage(configManager.getMessage("lands.unclaim-all-no-permission",
+                        "&cOnly the Land owner, a Land admin or a server admin can remove all chunks."));
+                return;
+            }
             if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
                 player.sendMessage(ConfigManager.color("&cType &e/lands unclaim all confirm &cto remove all chunks of your Land."));
                 return;
@@ -252,8 +364,11 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
             return;
         }
         boolean owner = land.getOwnerId() != null && land.getOwnerId().equals(player.getUniqueId());
-        if (!owner && !isAdmin(player)) {
-            player.sendMessage(ConfigManager.color("&cOnly the Land owner can unclaim chunks."));
+        String role = land.getRoleOf(player.getUniqueId());
+        boolean trusted = "ADMIN".equals(role) || "MEMBER".equals(role);
+        if (!owner && !trusted && !isAdmin(player)) {
+            player.sendMessage(configManager.getMessage("lands.unclaim-no-permission",
+                    "&cOnly the Land owner, a Land admin, a trusted member or a server admin can unclaim chunks."));
             return;
         }
         land.getChunks().remove(key);
@@ -847,15 +962,22 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
         String action = args[1].toLowerCase(Locale.ROOT);
         if (action.equals("info")) {
-            player.sendMessage(ConfigManager.color("&6Land bank: &f$" + land.getBankBalance() + " &7tax: &f" + land.getTaxRate() + "%"));
+            player.sendMessage(ConfigManager.color("&6Land bank: &f$" + formatMoney(land.getBankBalance())
+                    + " &7tax: &f" + land.getTaxRate() + "% &7rent: &f"
+                    + (land.getRentPrice() == null ? "none" : "$" + formatMoney(land.getRentPrice()))));
             return;
         }
+        if (action.equals("take")) {
+            action = "withdraw";
+        }
         if (!action.equals("deposit") && !action.equals("withdraw")) {
-            player.sendMessage(ConfigManager.color("&cUsage: /lands bank [deposit|withdraw] <amount>"));
+            player.sendMessage(configManager.getMessage("lands.bank-usage",
+                    "%prefix%&eUsage: /bank <deposit|take|info> <amount>"));
             return;
         }
         if (args.length < 3) {
-            player.sendMessage(ConfigManager.color("&cUsage: /lands bank " + action + " <amount>"));
+            player.sendMessage(configManager.getMessage("lands.bank-usage",
+                    "%prefix%&eUsage: /bank <deposit|take|info> <amount>"));
             return;
         }
         double amount;
@@ -871,24 +993,35 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
         Economy econ = plugin.getEconomy();
         if (econ == null) {
-            player.sendMessage(ConfigManager.color("&cBank commands need an economy plugin (Vault)."));
+            player.sendMessage(configManager.getMessage("lands.bank-no-economy",
+                    "%prefix%&cBank commands need an economy plugin (Vault)."));
             return;
         }
         if (action.equals("deposit")) {
             if (!econ.has(player, amount)) {
-                player.sendMessage(ConfigManager.color("&cYou need &6$" + amount + " &cto deposit."));
+                player.sendMessage(ConfigManager.color("&cYou need &6$" + formatMoney(amount) + " &cto deposit."));
                 return;
             }
             econ.withdrawPlayer(player, amount);
             land.depositBank(amount);
-            player.sendMessage(ConfigManager.color("&aDeposited &6$" + amount + " &ainto '&e" + land.getName() + "&a' bank."));
+            player.sendMessage(configManager.getMessage("lands.bank-deposited",
+                            "%prefix%&aDeposited &6$%amount% &ainto Land '&e%land%&a' bank. Bank: &6$%balance%")
+                    .replace("%amount%", formatMoney(amount))
+                    .replace("%land%", land.getName())
+                    .replace("%balance%", formatMoney(land.getBankBalance())));
         } else {
             if (!land.withdrawBank(amount)) {
-                player.sendMessage(ConfigManager.color("&cThe Land bank does not have &6$" + amount + "&c."));
+                player.sendMessage(configManager.getMessage("lands.bank-empty",
+                                "%prefix%&cThe Land bank does not have &6$%amount%&c.")
+                        .replace("%amount%", formatMoney(amount)));
                 return;
             }
             econ.depositPlayer(player, amount);
-            player.sendMessage(ConfigManager.color("&aWithdrew &6$" + amount + " &afrom '&e" + land.getName() + "&a' bank."));
+            player.sendMessage(configManager.getMessage("lands.bank-took",
+                            "%prefix%&aTook &6$%amount% &afrom Land '&e%land%&a' bank. Bank: &6$%balance%")
+                    .replace("%amount%", formatMoney(amount))
+                    .replace("%land%", land.getName())
+                    .replace("%balance%", formatMoney(land.getBankBalance())));
         }
         landsManager.saveAll();
     }
@@ -1251,12 +1384,30 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 }
                 showLandInfo(player, land);
             }
+            case "defaultlimit", "default-claims" -> {
+                if (args.length < 3) {
+                    player.sendMessage(ConfigManager.color("&cUsage: /lands admin defaultlimit <chunks>"));
+                    return;
+                }
+                int limit;
+                try {
+                    limit = Integer.parseInt(args[2]);
+                } catch (NumberFormatException ex) {
+                    player.sendMessage(ConfigManager.color("&cChunks must be a number."));
+                    return;
+                }
+                if (limit < 0) limit = 0;
+                plugin.getConfig().set("lands.max-claims-default", limit);
+                plugin.saveConfig();
+                player.sendMessage(ConfigManager.color("&aDefault rank claim limit is now &e"
+                        + (limit == 0 ? "unlimited" : String.valueOf(limit)) + "&a."));
+            }
             case "reload" -> {
                 configManager.loadAll();
                 landsManager.loadAll();
                 player.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
             }
-            default -> player.sendMessage(ConfigManager.color("&cUsage: /lands admin <delete|unclaim|info|reload> [land]"));
+            default -> player.sendMessage(ConfigManager.color("&cUsage: /lands admin <delete|unclaim|claimlimit|defaultlimit|info|reload> [land]"));
         }
     }
 
@@ -1311,6 +1462,10 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         return attacker.toLowerCase(Locale.ROOT) + "|" + defender.toLowerCase(Locale.ROOT);
     }
 
+    private String formatMoney(double amount) {
+        return String.format(Locale.US, "%,.2f", amount);
+    }
+
     private String formatLocation(Location loc) {
         if (loc == null) return "unknown";
         return (loc.getWorld() != null ? loc.getWorld().getName() + " " : "")
@@ -1338,7 +1493,9 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands spawn / setspawn &7- Land spawn"));
         player.sendMessage(ConfigManager.color("&e/lands unstuck / wild &7- Safe teleport"));
         player.sendMessage(ConfigManager.color("&e/lands chat &7- Toggle Land chat"));
-        player.sendMessage(ConfigManager.color("&e/lands bank [deposit|withdraw|info] &7- Land bank"));
+        player.sendMessage(ConfigManager.color("&e/lands claims &7- Chunks used, limit and chunks left"));
+        player.sendMessage(ConfigManager.color("&e/lands bank [deposit|take|info] <amount> &7- Land bank"));
+        player.sendMessage(ConfigManager.color("&e/lands baltop &7- Lands with the most bank money"));
         player.sendMessage(ConfigManager.color("&e/lands taxes set <percent> &7- Land tax"));
         player.sendMessage(ConfigManager.color("&e/lands rent/sell <price|stop|info> &7- Rent and sell"));
         player.sendMessage(ConfigManager.color("&e/lands top &7- Top Lands leaderboard"));
@@ -1350,6 +1507,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands desc <text> &7- Set your Land description"));
         player.sendMessage(ConfigManager.color("&e/lands transfer <player> confirm &7- Give your Land away"));
         player.sendMessage(ConfigManager.color("&e/lands admin claimlimit <permission> <chunks> &7- Set a rank claim limit"));
+        player.sendMessage(ConfigManager.color("&e/lands admin defaultlimit <chunks> &7- Set the default rank claim limit"));
         player.sendMessage(ConfigManager.color("&e/lands reload &7- Reload Land data"));
     }
 
@@ -1366,12 +1524,13 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 case "selection" -> filter(List.of("pos1", "pos2", "clear"), args[1]);
                 case "subarea" -> filter(List.of("create", "delete", "list", "trust"), args[1]);
                 case "flag" -> filter(List.of("role"), args[1]);
-                case "bank" -> filter(List.of("deposit", "withdraw", "info"), args[1]);
+                case "bank" -> filter(List.of("deposit", "take", "withdraw", "info"), args[1]);
+                case "baltop", "banktop", "claims" -> List.of();
                 case "taxes" -> filter(List.of("set", "info"), args[1]);
                 case "rent", "sell" -> filter(List.of("info", "stop"), args[1]);
                 case "nation" -> filter(List.of("create", "info", "list", "invite", "accept", "deny", "leave", "ally", "enemy"), args[1]);
                 case "war" -> filter(List.of("declare", "surrender", "list"), args[1]);
-                case "admin" -> filter(List.of("delete", "unclaim", "claimlimit", "info", "reload"), args[1]);
+                case "admin" -> filter(List.of("delete", "unclaim", "claimlimit", "defaultlimit", "info", "reload"), args[1]);
                 default -> List.of();
             };
         }

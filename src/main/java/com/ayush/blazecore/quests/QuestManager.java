@@ -64,7 +64,6 @@ public final class QuestManager {
     private final PlayerDataManager dataManager;
     private final List<QuestEntry> allQuests = new ArrayList<>();
     private final Map<String, QuestEntry> questById = new HashMap<>();
-    private final Map<UUID, Map<String, Integer>> playerProgress = new ConcurrentHashMap<>();
 
     public QuestManager(BlazeCorePlugin plugin, ConfigManager configManager, PlayerDataManager dataManager) {
         this.plugin = plugin;
@@ -136,7 +135,6 @@ public final class QuestManager {
             return;
         }
         UUID uuid = player.getUniqueId();
-        Map<String, Integer> map = playerProgress.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>());
 
         for (QuestEntry quest : allQuests) {
             if (quest.type() != type) {
@@ -149,14 +147,16 @@ public final class QuestManager {
                 continue;
             }
 
-            int nextVal = map.getOrDefault(quest.id(), 0) + delta;
+            int nextVal = dataManager.getQuestProgress(uuid, quest.id()) + delta;
             if (nextVal >= quest.targetAmount()) {
-                map.put(quest.id(), quest.targetAmount());
+                dataManager.setQuestProgress(uuid, quest.id(), quest.targetAmount());
                 completeQuest(player, quest);
             } else {
-                map.put(quest.id(), nextVal);
+                dataManager.setQuestProgress(uuid, quest.id(), nextVal);
             }
         }
+        // Write the new progress to playerdata.yml so a restart never resets it.
+        plugin.requestSave();
     }
 
     private void completeQuest(Player player, QuestEntry quest) {
@@ -168,6 +168,7 @@ public final class QuestManager {
             return;
         }
         dataManager.markQuestCompleted(uuid, quest.id());
+        dataManager.setQuestProgress(uuid, quest.id(), 0);
 
         Economy econ = plugin.getEconomy();
         if (econ != null && quest.moneyReward() > 0) {
@@ -204,8 +205,7 @@ public final class QuestManager {
         if (uuid == null || questId == null) {
             return 0;
         }
-        Map<String, Integer> map = playerProgress.get(uuid);
-        return map == null ? 0 : map.getOrDefault(questId, 0);
+        return dataManager.getQuestProgress(uuid, questId);
     }
 
     public List<QuestEntry> getQuestsByRarity(QuestRarity rarity) {

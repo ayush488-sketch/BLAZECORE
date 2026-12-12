@@ -291,7 +291,10 @@ lands:
   upkeep-interval-hours: 24
   upkeep-per-chunk: 50.0
   auto-unclaim-on-unpaid-upkeep: false
-  max-claims-default: 25
+  # How many chunks the default rank can claim. 0 means no limit.
+  max-claims-default: 10
+  # A player standing this close to a chunk edge claims the next chunk he faces.
+  claim-border-distance: 1.5
   # Extra claim limits for ranks. A player gets the highest limit that matches.
   # Option A: give the rank a permission node like blazecore.lands.claims.50 in LuckPerms.
   # Option B: put a permission name here with its limit, for example:
@@ -305,6 +308,14 @@ lands:
   rtp-enabled: true
   rtp-min-radius: 250
   rtp-max-radius: 5000
+  rent:
+    # Pay out rent from the renter to the Land bank, once every rent-cycle-hours.
+    enabled: true
+    cycle-hours: 24
+  taxes:
+    # Take land tax-rate percent of the Land bank on every tax-cycle-hours.
+    enabled: false
+    cycle-hours: 24
   nations:
     enabled: true
     creation-cost: 25000.0
