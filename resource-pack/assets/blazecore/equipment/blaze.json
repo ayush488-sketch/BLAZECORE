@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "blazecore:blaze"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "blazecore:blaze"
+      }
+    ]
+  }
+}

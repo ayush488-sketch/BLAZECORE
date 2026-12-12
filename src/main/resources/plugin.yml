@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.6.0'
+version: '1.6.1'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]

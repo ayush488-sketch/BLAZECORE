@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/netherite_helmet"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1010
+      },
+      "model": "blazecore:item/uranium_helmet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1020
+      },
+      "model": "blazecore:item/formidi_helmet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1030
+      },
+      "model": "blazecore:item/platinum_helmet"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1070
+      },
+      "model": "blazecore:item/blaze_helmet"
+    }
+  ]
+}

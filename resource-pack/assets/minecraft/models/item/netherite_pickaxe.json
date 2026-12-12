@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "minecraft:item/netherite_pickaxe"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1015
+      },
+      "model": "blazecore:item/uranium_pickaxe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1025
+      },
+      "model": "blazecore:item/formidi_pickaxe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1035
+      },
+      "model": "blazecore:item/platinum_pickaxe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1051
+      },
+      "model": "blazecore:item/shard_pickaxe"
+    }
+  ]
+}

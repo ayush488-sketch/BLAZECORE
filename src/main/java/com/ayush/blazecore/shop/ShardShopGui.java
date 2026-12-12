@@ -3,6 +3,7 @@ package com.ayush.blazecore.shop;
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
+import com.ayush.blazecore.items.CustomItemVisuals;
 import com.ayush.blazecore.spawners.VirtualSpawnerManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -82,6 +83,8 @@ public final class ShardShopGui implements Listener {
                     }
                     lore.add(ConfigManager.color("&aClick to purchase!"));
                     meta.setLore(lore);
+                    CustomItemVisuals.apply(meta, sec.getString("item-model"),
+                            sec.getInt("custom-model-data", -1));
                     display.setItemMeta(meta);
                 }
                 inv.setItem(slot, display);
@@ -152,6 +155,8 @@ public final class ShardShopGui implements Listener {
                     lore.add(ConfigManager.color("&7Expires in: &e" + days + " days"));
                     meta.setLore(lore);
                 }
+                CustomItemVisuals.apply(meta, sec.getString("item-model"),
+                        sec.getInt("custom-model-data", -1));
                 purchased.setItemMeta(meta);
             }
 

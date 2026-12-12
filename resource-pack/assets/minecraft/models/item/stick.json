@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "minecraft:item/stick"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1060
+      },
+      "model": "blazecore:item/sellwand_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1061
+      },
+      "model": "blazecore:item/sellwand_2"
+    }
+  ]
+}

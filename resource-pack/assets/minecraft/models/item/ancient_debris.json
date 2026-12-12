@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/ancient_debris",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1003
+      },
+      "model": "blazecore:item/platinum_ore"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "minecraft:item/netherite_sword"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1014
+      },
+      "model": "blazecore:item/uranium_sword"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1024
+      },
+      "model": "blazecore:item/formidi_sword"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1034
+      },
+      "model": "blazecore:item/platinum_sword"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1050
+      },
+      "model": "blazecore:item/shard_sword"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1074
+      },
+      "model": "blazecore:item/blaze_sword"
+    }
+  ]
+}

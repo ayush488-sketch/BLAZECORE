@@ -20,6 +20,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -66,6 +67,14 @@ public final class SpecialWeaponsAndSellwand implements Listener {
                 meta.addEnchant(Enchantment.PROTECTION, 5, true);
                 meta.addEnchant(Enchantment.UNBREAKING, 5, true);
             }
+            String slot = mat.name().endsWith("_HELMET") ? "helmet"
+                    : mat.name().endsWith("_CHESTPLATE") ? "chestplate"
+                    : mat.name().endsWith("_LEGGINGS") ? "leggings"
+                    : mat.name().endsWith("_BOOTS") ? "boots"
+                    : mat.name().endsWith("_AXE") ? "axe" : "sword";
+            CustomItemVisuals.apply(meta, "blaze_" + slot,
+                    CustomItemVisuals.blazeModelData(slot));
+            setArmorModel(meta, "blaze", slot);
             stack.setItemMeta(meta);
         }
         return stack;
@@ -90,9 +99,25 @@ public final class SpecialWeaponsAndSellwand implements Listener {
             meta.getPersistentDataContainer().set(wandLevelKey, PersistentDataType.INTEGER, safeLevel);
             meta.getPersistentDataContainer().set(wandUsesKey, PersistentDataType.INTEGER, uses);
             meta.getPersistentDataContainer().set(wandUniqueKey, PersistentDataType.STRING, UUID.randomUUID().toString());
+            CustomItemVisuals.apply(meta, "sellwand_" + safeLevel,
+                    safeLevel == 2 ? CustomItemVisuals.SELLWAND_LEVEL_2 : CustomItemVisuals.SELLWAND_LEVEL_1);
             wand.setItemMeta(meta);
         }
         return wand;
+    }
+
+    private void setArmorModel(ItemMeta meta, String asset, String slot) {
+        if (!slot.equals("helmet") && !slot.equals("chestplate")
+                && !slot.equals("leggings") && !slot.equals("boots")) {
+            return;
+        }
+        // Keep the base item's slot (head/chest/legs/feet); only swap the model.
+        EquippableComponent equippable = meta.getEquippable();
+        NamespacedKey model = NamespacedKey.fromString("blazecore:" + asset);
+        if (model != null) {
+            equippable.setModel(model);
+        }
+        meta.setEquippable(equippable);
     }
 
     @EventHandler

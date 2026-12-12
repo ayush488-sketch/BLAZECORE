@@ -1,6 +1,12 @@
 {
   "pack": {
     "pack_format": 75,
-    "description": "BLAZECORE custom item textures (Minecraft 1.21.11)"
+    "supported_formats": {
+      "min_inclusive": 15,
+      "max_inclusive": 75
+    },
+    "min_format": 15,
+    "max_format": 75,
+    "description": "BLAZECORE Custom Items - Java 1.20-1.21.11, Bedrock via Geyser"
   }
 }

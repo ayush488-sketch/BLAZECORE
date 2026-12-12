@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/deepslate_diamond_ore",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1001
+      },
+      "model": "blazecore:item/uranium_ore"
+    }
+  ]
+}

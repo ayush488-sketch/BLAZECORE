@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/netherite_boots"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1013
+      },
+      "model": "blazecore:item/uranium_boots"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1023
+      },
+      "model": "blazecore:item/formidi_boots"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1033
+      },
+      "model": "blazecore:item/platinum_boots"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1073
+      },
+      "model": "blazecore:item/blaze_boots"
+    }
+  ]
+}

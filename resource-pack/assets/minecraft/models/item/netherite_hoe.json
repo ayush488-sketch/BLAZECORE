@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "minecraft:item/netherite_hoe"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1018
+      },
+      "model": "blazecore:item/uranium_hoe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1028
+      },
+      "model": "blazecore:item/formidi_hoe"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1038
+      },
+      "model": "blazecore:item/platinum_hoe"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/deepslate_lapis_ore",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1002
+      },
+      "model": "blazecore:item/formidi_ore"
+    }
+  ]
+}
