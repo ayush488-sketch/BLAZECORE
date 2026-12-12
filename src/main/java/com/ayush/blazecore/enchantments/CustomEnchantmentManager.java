@@ -346,8 +346,15 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         List<String> lore = meta.hasLore() && meta.getLore() != null
                 ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
         String plainName = org.bukkit.ChatColor.stripColor(ConfigManager.color(type.displayName()));
+        String description = message(type.messagePath() + ".description", "&7A rare BLAZECORE custom enchantment.");
+        String descLine = ConfigManager.color(message("custom-enchantments.book-lore",
+                "&7%description%").replace("%description%", description));
         lore.removeIf(line -> line != null && org.bukkit.ChatColor.stripColor(line).startsWith(plainName));
+        lore.removeIf(line -> line != null && (line.equals(descLine)
+                || org.bukkit.ChatColor.stripColor(line).equals(org.bukkit.ChatColor.stripColor(descLine))
+                || org.bukkit.ChatColor.stripColor(line).equals(org.bukkit.ChatColor.stripColor(description))));
         lore.add(ConfigManager.color("&d" + type.displayName() + (level > 1 ? " " + roman(level) : "")));
+        lore.add(descLine);
         meta.setLore(lore);
         result.setItemMeta(meta);
         return result;
@@ -621,7 +628,12 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         if (hit != null && hit.getHitEntity() instanceof LivingEntity target) {
             applyingShockwave = true;
             try {
-                target.damage(8.0, attacker);
+                org.bukkit.damage.DamageSource source = org.bukkit.damage.DamageSource.builder(
+                        org.bukkit.damage.DamageType.SONIC_BOOM)
+                        .withCausingEntity(attacker)
+                        .withDirectEntity(attacker)
+                        .build();
+                target.damage(8.0, source);
             } finally {
                 applyingShockwave = false;
             }

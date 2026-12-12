@@ -101,7 +101,7 @@ custom-enchantments:
     description: "&7Mature crops give extra crops, extra seeds and rare lucky drops."
   shockwave:
     name: "&3&lSHOCKWAVE"
-    description: "&7A mace hit fires a sonic boom at what you look at. 20 second cooldown."
+    description: "&7A mace hit fires a sonic boom at what you look at for 4 hearts, ignoring armour. 20 second cooldown."
   frostwalker-plus:
     name: "&b&lFROSTWALKER+"
     description: "&7Sprint on water to make frosted ice. Needs Depth Strider III on the boots."
