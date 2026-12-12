@@ -12,6 +12,7 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.permissions.PermissionAttachmentInfo;
 
 import java.io.File;
 import java.io.IOException;
@@ -247,7 +248,7 @@ public final class LandsManager {
             player.sendMessage(ConfigManager.color("&cThis chunk is already claimed!"));
             return false;
         }
-        int maxClaims = plugin.getConfig().getInt("lands.max-claims-default", 25);
+        int maxClaims = getClaimLimit(player);
         if (maxClaims > 0 && !player.hasPermission("blazecore.lands.admin")
                 && targetLand.getChunks().size() >= maxClaims) {
             player.sendMessage(ConfigManager.color("&cThis Land has reached the claim limit of &e" + maxClaims + " &cchunks."));
@@ -501,6 +502,33 @@ public final class LandsManager {
     public NationData getNationOfLand(LandData land) {
         if (land == null || land.getNationName() == null) return null;
         return getNationByName(land.getNationName());
+    }
+
+    public int getClaimLimit(Player player) {
+        int limit = plugin.getConfig().getInt("lands.max-claims-default", 25);
+        if (player == null) return limit;
+        // Rank permission nodes: blazecore.lands.claims.<number>
+        for (PermissionAttachmentInfo info : player.getEffectivePermissions()) {
+            if (!info.getValue()) continue;
+            String perm = info.getPermission().toLowerCase(Locale.ROOT);
+            if (!perm.startsWith("blazecore.lands.claims.")) continue;
+            try {
+                int value = Integer.parseInt(perm.substring("blazecore.lands.claims.".length()));
+                if (value > limit) limit = value;
+            } catch (NumberFormatException ignored) {
+                // Named permission, handled by the config map below.
+            }
+        }
+        // Named limits from config.yml: lands.claim-limits.<permission>: <limit>
+        ConfigurationSection limits = plugin.getConfig().getConfigurationSection("lands.claim-limits");
+        if (limits != null) {
+            for (String permission : limits.getKeys(false)) {
+                if (player.hasPermission(permission) && limits.getInt(permission, 0) > limit) {
+                    limit = limits.getInt(permission, 0);
+                }
+            }
+        }
+        return limit;
     }
 
     public boolean removeLand(String name) {

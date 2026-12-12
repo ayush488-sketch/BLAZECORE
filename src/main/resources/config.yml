@@ -292,6 +292,13 @@ lands:
   upkeep-per-chunk: 50.0
   auto-unclaim-on-unpaid-upkeep: false
   max-claims-default: 25
+  # Extra claim limits for ranks. A player gets the highest limit that matches.
+  # Option A: give the rank a permission node like blazecore.lands.claims.50 in LuckPerms.
+  # Option B: put a permission name here with its limit, for example:
+  #   claim-limits:
+  #     blazecore.claims.vip: 50
+  #     blazecore.claims.mvp: 100
+  claim-limits: {}
   min-y: -64
   max-y: 320
   particle-border-enabled: true

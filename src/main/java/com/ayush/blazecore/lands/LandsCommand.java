@@ -1220,6 +1220,25 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "unclaim" -> handleUnclaim(player, args);
+            case "claimlimit", "setlimit" -> {
+                if (args.length < 4) {
+                    player.sendMessage(ConfigManager.color("&cUsage: /lands admin claimlimit <permission> <chunks>"));
+                    player.sendMessage(ConfigManager.color("&7Example: &e/lands admin claimlimit blazecore.claims.vip 50&7. Use &e0&7 for no limit."));
+                    return;
+                }
+                int limit;
+                try {
+                    limit = Integer.parseInt(args[3]);
+                } catch (NumberFormatException ex) {
+                    player.sendMessage(ConfigManager.color("&cChunks must be a number."));
+                    return;
+                }
+                if (limit < 0) limit = 0;
+                plugin.getConfig().set("lands.claim-limits." + args[2], limit);
+                plugin.saveConfig();
+                player.sendMessage(ConfigManager.color("&aRank &e" + args[2] + " &anow has a claim limit of &e"
+                        + (limit == 0 ? "unlimited" : String.valueOf(limit)) + "&a. Reload with &e/lands reload&a."));
+            }
             case "info" -> {
                 if (args.length < 3) {
                     player.sendMessage(ConfigManager.color("&cUsage: /lands admin info <land>"));
@@ -1330,6 +1349,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands rename <name> &7- Rename your Land"));
         player.sendMessage(ConfigManager.color("&e/lands desc <text> &7- Set your Land description"));
         player.sendMessage(ConfigManager.color("&e/lands transfer <player> confirm &7- Give your Land away"));
+        player.sendMessage(ConfigManager.color("&e/lands admin claimlimit <permission> <chunks> &7- Set a rank claim limit"));
         player.sendMessage(ConfigManager.color("&e/lands reload &7- Reload Land data"));
     }
 
@@ -1351,7 +1371,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 case "rent", "sell" -> filter(List.of("info", "stop"), args[1]);
                 case "nation" -> filter(List.of("create", "info", "list", "invite", "accept", "deny", "leave", "ally", "enemy"), args[1]);
                 case "war" -> filter(List.of("declare", "surrender", "list"), args[1]);
-                case "admin" -> filter(List.of("delete", "unclaim", "info", "reload"), args[1]);
+                case "admin" -> filter(List.of("delete", "unclaim", "claimlimit", "info", "reload"), args[1]);
                 default -> List.of();
             };
         }
