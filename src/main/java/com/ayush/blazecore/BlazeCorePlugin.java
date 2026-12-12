@@ -371,12 +371,29 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
     }
 
+    /** Commands that only a server operator may run. */
+    private static final java.util.Set<String> OPERATOR_COMMANDS = java.util.Set.of(
+            "blazecore", "customenchantment", "afkzone", "announcement",
+            "specialweapons", "sellwand", "chatgames", "pet");
+
     private void registerCommand(String name, org.bukkit.command.CommandExecutor executor,
                                  org.bukkit.command.TabCompleter tabCompleter) {
         PluginCommand command = getCommand(name);
         if (command == null) {
             getLogger().severe("Command '" + name + "' is missing from plugin.yml.");
             return;
+        }
+        if (OPERATOR_COMMANDS.contains(name)) {
+            org.bukkit.command.CommandExecutor inner = executor;
+            executor = (sender, cmd, label, args) -> {
+                if (sender instanceof Player player && !player.isOp()
+                        && !player.hasPermission("blazecore.admin")) {
+                    sender.sendMessage(configManager.getMessage("operator-only",
+                            "&c&lYOU MUST BE A SERVER OPERATOR TO USE THAT COMMAND!"));
+                    return true;
+                }
+                return inner.onCommand(sender, cmd, label, args);
+            };
         }
         command.setExecutor(executor);
         if (tabCompleter != null) {

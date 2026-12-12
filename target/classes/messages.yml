@@ -4,6 +4,7 @@
 
 prefix: "&6&lBLAZECORE &8» &r"
 no-permission: "%prefix%&cYou do not have permission to use this command."
+operator-only: "%prefix%&c&lYOU MUST BE A SERVER OPERATOR TO USE THAT COMMAND!"
 player-only: "%prefix%&cOnly players can execute this command."
 player-not-found: "%prefix%&cPlayer '&f%player%&c' was not found or is offline."
 invalid-number: "%prefix%&cPlease enter a valid positive number."

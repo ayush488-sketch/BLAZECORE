@@ -12,7 +12,6 @@ commands:
     description: Main BLAZECORE admin command
     usage: /blazecore <reload|version|help>
     aliases: [bcore]
-    permission: blazecore.admin
 
   quests:
     description: Open Quests GUI or manage quest commands
@@ -61,7 +60,6 @@ commands:
     description: Give custom enchantment books (operators only)
     usage: /customenchantment give <player> <type> <amount>
     aliases: [customenchant]
-    permission: blazecore.customenchantment
 
   mail:
     description: Send mail to online or offline players or delete mail you sent
@@ -76,7 +74,6 @@ commands:
   afkzone:
     description: Manage AFK zones and wand
     usage: /afkzone <create|delete|wand|help|reload|version>
-    permission: blazecore.afkzone.admin
 
   shardshop:
     description: Open the Shard and Spawner shop
@@ -149,7 +146,6 @@ commands:
     description: Broadcast screen title and Ender Dragon sound
     usage: /announcement <message>
     aliases: [annoucement]
-    permission: blazecore.announcement
 
   duel:
     description: Challenge a player to a 1v1 duel
@@ -159,12 +155,10 @@ commands:
   specialweapons:
     description: Give custom special weapons and armor
     usage: /specialweapons give <player> <type> <amount>
-    permission: blazecore.specialweapons
 
   sellwand:
     description: Give non-stackable Sellwands
     usage: /sellwand give <player> <level> <amount>
-    permission: blazecore.sellwand
 
   claim:
     description: Claim the chunk you stand in (or the chunk you face at a border)
@@ -221,11 +215,9 @@ commands:
   chatgames:
     description: Start, stop or reload chat games
     usage: /chatgames <start|stop|reload>
-    permission: blazecore.chatgames.admin
   pet:
     description: Spawn a rideable pet (operators only)
     usage: /pet <mob>
-    permission: blazecore.pet
   shardpay:
     description: Pay virtual shards to another player
     usage: /shardpay <player> <amount>
