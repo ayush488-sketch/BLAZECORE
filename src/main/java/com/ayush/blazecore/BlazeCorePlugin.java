@@ -255,6 +255,10 @@ public final class BlazeCorePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
         registerCommand("lands", landsCommand, landsCommand);
+
+        if (getConfig().getBoolean("lands.particle-border-enabled", true)) {
+            getServer().getScheduler().runTaskTimer(this, landsManager::showLandBorders, 40L, 20L);
+        }
     }
 
     private void registerPlaceholders() {

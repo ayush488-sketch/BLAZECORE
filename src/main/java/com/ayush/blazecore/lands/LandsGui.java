@@ -63,7 +63,10 @@ public final class LandsGui implements Listener {
         if (player == null || land == null) {
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&8&lROLES &8» &6" + land.getName()));
+        String rolesRaw = configManager.getConfig("lands.yml") != null
+                ? configManager.getConfig("lands.yml").getString("gui.roles-title", "&8&lLAND ROLES &8» &6%land%")
+                : "&8&lLAND ROLES &8» &6%land%";
+        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color(rolesRaw.replace("%land%", land.getName())));
         inv.setItem(10, card(Material.REDSTONE_BLOCK, "&c&lADMIN Role", List.of("&eClick to edit ADMIN flags")));
         inv.setItem(12, card(Material.EMERALD_BLOCK, "&a&lMEMBER Role", List.of("&eClick to edit MEMBER flags")));
         inv.setItem(14, card(Material.IRON_BLOCK, "&7&lVISITOR Role", List.of("&eClick to edit VISITOR flags")));
@@ -76,7 +79,10 @@ public final class LandsGui implements Listener {
         if (player == null || land == null || role == null) {
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&8&lFLAGS &8» &e" + role));
+        String flagsRaw = configManager.getConfig("lands.yml") != null
+                ? configManager.getConfig("lands.yml").getString("gui.role-flags-title", "&8&lROLE FLAGS &8» &e%role%")
+                : "&8&lROLE FLAGS &8» &e%role%";
+        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color(flagsRaw.replace("%role%", role)));
         String[] flags = {"BLOCK_BREAK", "BLOCK_PLACE", "CONTAINER_OPEN", "INTERACT_DOOR", "ATTACK_MONSTER", "ATTACK_ANIMAL", "MANAGE_TRUST", "MANAGE_FLAGS", "MANAGE_BANK"};
         Map<String, Boolean> map = land.getRoleFlags().computeIfAbsent(role.toUpperCase(Locale.ROOT), k -> new HashMap<>());
 
@@ -96,7 +102,10 @@ public final class LandsGui implements Listener {
         if (player == null || land == null) {
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&8&lNATURAL FLAGS &8» &6" + land.getName()));
+        String naturalRaw = configManager.getConfig("lands.yml") != null
+                ? configManager.getConfig("lands.yml").getString("gui.natural-flags-title", "&8&lNATURAL FLAGS &8» &6%land%")
+                : "&8&lNATURAL FLAGS &8» &6%land%";
+        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color(naturalRaw.replace("%land%", land.getName())));
         String[] flags = {"TNT_DAMAGE", "FIRE_SPREAD", "MONSTER_SPAWN", "ANIMAL_SPAWN", "ENTITY_GRIEF", "PISTON_FLOW", "WATER_FLOW", "ENTER_LEAVE_MESSAGES", "PVP"};
         for (int i = 0; i < Math.min(flags.length, 18); i++) {
             String f = flags[i];
@@ -113,7 +122,10 @@ public final class LandsGui implements Listener {
         if (player == null) {
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&8&lTOP LANDS LEADERBOARD"));
+        String topRaw = configManager.getConfig("lands.yml") != null
+                ? configManager.getConfig("lands.yml").getString("gui.top-title", "&8&lTOP LANDS LEADERBOARD")
+                : "&8&lTOP LANDS LEADERBOARD";
+        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color(topRaw));
         List<LandsManager.LandData> sorted = new ArrayList<>(landsManager.getAllLands());
         sorted.sort((a, b) -> Integer.compare(b.getChunks().size(), a.getChunks().size()));
 
@@ -143,6 +155,16 @@ public final class LandsGui implements Listener {
         return stack;
     }
 
+    private String configuredTitle(String key, String fallback, String placeholder, String value) {
+        String raw = configManager.getConfig("lands.yml") != null
+                ? configManager.getConfig("lands.yml").getString(key, fallback)
+                : fallback;
+        if (placeholder != null && raw.contains(placeholder)) {
+            raw = raw.replace(placeholder, value == null ? "" : value);
+        }
+        return ConfigManager.color(raw);
+    }
+
     @EventHandler
     public void onLandsGuiClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) {
@@ -152,7 +174,7 @@ public final class LandsGui implements Listener {
         String landName = selectedLand.get(player.getUniqueId());
         LandsManager.LandData land = landName != null ? landsManager.getLandByName(landName) : null;
 
-        if (title.startsWith(ConfigManager.color("&8&lLAND &8»"))) {
+        if (title.startsWith(configuredTitle("gui.main-title", "&8&lLAND &8» &6%land%", "%land%", ""))) {
             event.setCancelled(true);
             if (land == null) {
                 return;
@@ -193,7 +215,7 @@ public final class LandsGui implements Listener {
             return;
         }
 
-        if (title.startsWith(ConfigManager.color("&8&lROLES &8»")) && land != null) {
+        if (title.startsWith(configuredTitle("gui.roles-title", "&8&lLAND ROLES &8» &6%land%", "%land%", "")) && land != null) {
             event.setCancelled(true);
             int slot = event.getRawSlot();
             if (slot == 10) openRoleFlagsMenu(player, land, "ADMIN");
@@ -204,7 +226,7 @@ public final class LandsGui implements Listener {
         }
 
         String role = selectedRole.get(player.getUniqueId());
-        if (title.startsWith(ConfigManager.color("&8&lFLAGS &8»")) && land != null && role != null) {
+        if (title.startsWith(configuredTitle("gui.role-flags-title", "&8&lROLE FLAGS &8» &e%role%", "%role%", "")) && land != null && role != null) {
             event.setCancelled(true);
             int slot = event.getRawSlot();
             if (slot == 22) {
@@ -224,7 +246,7 @@ public final class LandsGui implements Listener {
             return;
         }
 
-        if (title.startsWith(ConfigManager.color("&8&lNATURAL FLAGS &8»")) && land != null) {
+        if (title.startsWith(configuredTitle("gui.natural-flags-title", "&8&lNATURAL FLAGS &8» &6%land%", "%land%", "")) && land != null) {
             event.setCancelled(true);
             int slot = event.getRawSlot();
             if (slot == 22) {
@@ -243,7 +265,7 @@ public final class LandsGui implements Listener {
             return;
         }
 
-        if (title.equals(ConfigManager.color("&8&lTOP LANDS LEADERBOARD"))) {
+        if (title.equals(configuredTitle("gui.top-title", "&8&lTOP LANDS LEADERBOARD", null, null))) {
             event.setCancelled(true);
         }
     }

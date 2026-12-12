@@ -2,8 +2,11 @@ package com.ayush.blazecore.lands;
 
 import com.ayush.blazecore.BlazeCorePlugin;
 import com.ayush.blazecore.config.ConfigManager;
+import net.milkbowl.vault.economy.Economy;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
+import org.bukkit.Particle;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
@@ -191,10 +194,10 @@ public final class LandsManager {
         LandData land = new LandData(name, player.getUniqueId());
         land.setSpawn(player.getLocation());
         applyDefaultFlags(land);
+        land.getChunks().add(ChunkKey.fromChunk(player.getLocation().getChunk()));
         landsByName.put(key, land);
-        claimChunk(player, player.getLocation().getChunk(), land);
 
-        player.sendMessage(ConfigManager.color("&aSuccessfully created Land '&e" + name + "&a'!"));
+        player.sendMessage(ConfigManager.color("&aSuccessfully created Land '&e" + name + "&a' with 1 free chunk!"));
         saveAll();
         return true;
     }
@@ -244,8 +247,24 @@ public final class LandsManager {
             player.sendMessage(ConfigManager.color("&cThis chunk is already claimed!"));
             return false;
         }
+        int maxClaims = plugin.getConfig().getInt("lands.max-claims-default", 25);
+        if (maxClaims > 0 && !player.hasPermission("blazecore.lands.admin")
+                && targetLand.getChunks().size() >= maxClaims) {
+            player.sendMessage(ConfigManager.color("&cThis Land has reached the claim limit of &e" + maxClaims + " &cchunks."));
+            return false;
+        }
+        double claimCost = Math.max(0.0, plugin.getConfig().getDouble("lands.claim-cost-per-chunk", 0.0));
+        Economy econ = plugin.getEconomy();
+        if (econ != null && claimCost > 0.0) {
+            if (!econ.has(player, claimCost)) {
+                player.sendMessage(ConfigManager.color("&cYou need &6$" + claimCost + " &cto claim a chunk."));
+                return false;
+            }
+            econ.withdrawPlayer(player, claimCost);
+        }
         targetLand.getChunks().add(ChunkKey.fromChunk(chunk));
-        player.sendMessage(ConfigManager.color("&aClaimed chunk (&f" + chunk.getX() + ", " + chunk.getZ() + "&a) for Land '&e" + targetLand.getName() + "&a'!"));
+        player.sendMessage(ConfigManager.color("&aClaimed chunk (&f" + chunk.getX() + ", " + chunk.getZ() + "&a) for Land '&e" + targetLand.getName() + "&a'!")
+                + (claimCost > 0.0 ? ConfigManager.color(" &7(-$" + claimCost + ")") : ""));
         return true;
     }
 
@@ -499,6 +518,67 @@ public final class LandsManager {
         NationData nation = new NationData(name, leaderId);
         nations.put(name.toLowerCase(Locale.ROOT), nation);
         return nation;
+    }
+
+    public boolean renameLand(String oldName, String newName) {
+        if (oldName == null || newName == null || newName.isBlank()) return false;
+        LandData old = getLandByName(oldName);
+        if (old == null || getLandByName(newName) != null) return false;
+        LandData copy = new LandData(newName, old.getOwnerId());
+        copy.setDescription(old.getDescription());
+        copy.setSpawn(old.getSpawn());
+        copy.depositBank(old.getBankBalance());
+        copy.setTaxRate(old.getTaxRate());
+        copy.setSalePrice(old.getSalePrice());
+        copy.setRentPrice(old.getRentPrice());
+        copy.setRenterId(old.getRenterId());
+        copy.setNationName(old.getNationName());
+        copy.getChunks().addAll(old.getChunks());
+        copy.getMemberRoles().putAll(old.getMemberRoles());
+        copy.getBannedPlayers().addAll(old.getBannedPlayers());
+        copy.getNaturalFlags().putAll(old.getNaturalFlags());
+        copy.getSubAreas().putAll(old.getSubAreas());
+        for (Map.Entry<String, Map<String, Boolean>> role : old.getRoleFlags().entrySet()) {
+            copy.getRoleFlags().put(role.getKey(), new ConcurrentHashMap<>(role.getValue()));
+        }
+        landsByName.remove(oldName.toLowerCase(Locale.ROOT));
+        landsByName.put(newName.toLowerCase(Locale.ROOT), copy);
+        for (NationData nation : nations.values()) {
+            if (nation.getMemberLands().remove(oldName)) nation.getMemberLands().add(newName);
+        }
+        return true;
+    }
+
+    public boolean transferLand(String landName, UUID newOwnerId) {
+        LandData land = getLandByName(landName);
+        if (land == null || newOwnerId == null) return false;
+        land.setOwnerId(newOwnerId);
+        land.getMemberRoles().remove(newOwnerId);
+        return true;
+    }
+
+    public void showLandBorders() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            LandData land = getLandAt(player.getLocation());
+            if (land == null) continue;
+            World world = player.getWorld();
+            Chunk chunk = player.getLocation().getChunk();
+            if (!land.getChunks().contains(ChunkKey.fromChunk(chunk))) continue;
+            int minX = chunk.getX() << 4;
+            int minZ = chunk.getZ() << 4;
+            double y = player.getLocation().getY() + 1.0;
+            Particle.DustOptions dust = new Particle.DustOptions(Color.fromRGB(255, 120, 0), 1.0f);
+            for (int i = 0; i <= 16; i += 2) {
+                drawBorderParticle(player, dust, world, minX + i, y, minZ);
+                drawBorderParticle(player, dust, world, minX + i, y, minZ + 16);
+                drawBorderParticle(player, dust, world, minX, y, minZ + i);
+                drawBorderParticle(player, dust, world, minX + 16, y, minZ + i);
+            }
+        }
+    }
+
+    private void drawBorderParticle(Player player, Particle.DustOptions dust, World world, double x, double y, double z) {
+        player.spawnParticle(Particle.DUST, new Location(world, x + 0.5, y, z + 0.5), 1, 0, 0, 0, 0, dust);
     }
 
     public Collection<LandData> getAllLands() { return landsByName.values(); }

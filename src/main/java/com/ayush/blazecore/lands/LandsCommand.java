@@ -29,7 +29,8 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
             "menu", "create", "delete", "claim", "unclaim", "autoclaim", "selection", "view", "map",
             "trust", "untrust", "accept", "deny", "ban", "unban", "role", "flag", "subarea",
             "spawn", "setspawn", "unstuck", "wild", "chat", "bank", "taxes", "rent", "sell",
-            "top", "nation", "war", "admin", "reload", "help"
+            "top", "nation", "war", "admin", "reload", "help",
+            "here", "list", "inspect", "rename", "desc", "transfer", "kick", "invite"
     );
 
     private static final List<String> ROLES = List.of("ADMIN", "MEMBER", "VISITOR");
@@ -91,13 +92,8 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 landsManager.createLand(player, args[1]);
             }
             case "delete" -> handleDelete(player, args);
-            case "claim" -> {
-                LandsManager.LandData land = ownedLand(player);
-                if (land == null) return true;
-                landsManager.claimChunk(player, player.getLocation().getChunk(), land);
-                landsManager.saveAll();
-            }
-            case "unclaim" -> handleUnclaim(player);
+            case "claim" -> handleClaim(player, args);
+            case "unclaim" -> handleUnclaim(player, args);
             case "autoclaim" -> {
                 if (landsManager.getAutoClaimPlayers().remove(player.getUniqueId())) {
                     player.sendMessage(ConfigManager.color("&eAuto-claim disabled."));
@@ -121,6 +117,25 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(ConfigManager.color("&aLands data saved!"));
             }
             case "menu", "view" -> handleView(player, args);
+            case "here" -> handleHere(player);
+            case "list" -> handleList(player);
+            case "inspect" -> {
+                if (args.length < 2) {
+                    player.sendMessage(ConfigManager.color("&cUsage: /lands inspect <land>"));
+                    return true;
+                }
+                LandsManager.LandData target = landsManager.getLandByName(args[1]);
+                if (target == null) {
+                    player.sendMessage(ConfigManager.color("&cNo Land named '&e" + args[1] + "&c'."));
+                    return true;
+                }
+                showLandInfo(player, target);
+            }
+            case "rename" -> handleRename(player, args);
+            case "desc", "description" -> handleDescription(player, args);
+            case "transfer" -> handleTransfer(player, args);
+            case "kick" -> handleKick(player, args);
+            case "invite" -> handleInvite(player, args);
             case "map" -> showMap(player);
             case "top" -> landsGui.openTopLandsMenu(player);
             case "trust" -> handleTrust(player, args);
@@ -189,7 +204,47 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private void handleUnclaim(Player player) {
+    private void handleClaim(Player player, String[] args) {
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        int radius = 0;
+        if (args.length >= 2) {
+            try {
+                radius = Math.max(0, Math.min(4, Integer.parseInt(args[1])));
+            } catch (NumberFormatException ex) {
+                player.sendMessage(ConfigManager.color("&cUsage: /lands claim [radius 0-4]"));
+                return;
+            }
+        }
+        org.bukkit.Chunk center = player.getLocation().getChunk();
+        int claimed = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                org.bukkit.Chunk chunk = player.getWorld().getChunkAt(center.getX() + dx, center.getZ() + dz);
+                if (landsManager.getLandAt(chunk.getBlock(8, 64, 8).getLocation()) != null) continue;
+                if (landsManager.claimChunk(player, chunk, land)) claimed++;
+            }
+        }
+        if (claimed > 0) {
+            landsManager.saveAll();
+            player.sendMessage(ConfigManager.color("&aClaimed &e" + claimed + " &achunk(s) for '&e" + land.getName() + "&a'."));
+        }
+    }
+
+    private void handleUnclaim(Player player, String[] args) {
+        if (args.length >= 2 && args[1].equalsIgnoreCase("all")) {
+            LandsManager.LandData owned = ownedLand(player);
+            if (owned == null) return;
+            if (args.length < 3 || !args[2].equalsIgnoreCase("confirm")) {
+                player.sendMessage(ConfigManager.color("&cType &e/lands unclaim all confirm &cto remove all chunks of your Land."));
+                return;
+            }
+            int count = owned.getChunks().size();
+            owned.getChunks().clear();
+            landsManager.saveAll();
+            player.sendMessage(ConfigManager.color("&aUnclaimed &e" + count + " &achunk(s) from '&e" + owned.getName() + "&a'."));
+            return;
+        }
         LandsManager.LandData land = landsManager.getLandAt(player.getLocation());
         LandsManager.ChunkKey key = LandsManager.ChunkKey.fromChunk(player.getLocation().getChunk());
         if (land == null || !land.getChunks().contains(key)) {
@@ -308,6 +363,132 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         }
         out.append(ConfigManager.color("&a+ your Land  &c+ other Land  &7- wilderness"));
         player.sendMessage(out.toString());
+    }
+
+    private void handleHere(Player player) {
+        LandsManager.LandData land = landsManager.getLandAt(player.getLocation());
+        if (land == null) {
+            player.sendMessage(ConfigManager.color("&7You are standing in the &fwilderness&7."));
+            return;
+        }
+        player.sendMessage(ConfigManager.color("&6You are in Land '&e" + land.getName() + "&6'."));
+        player.sendMessage(ConfigManager.color("&7Owner: &f" + nameOf(land.getOwnerId())
+                + " &7Members: &f" + land.getMemberRoles().size()
+                + " &7PvP: &f" + (land.getNaturalFlag("PVP", true) ? "on" : "off")));
+    }
+
+    private void handleList(Player player) {
+        List<LandsManager.LandData> lands = landsManager.getLandsOf(player.getUniqueId());
+        if (lands.isEmpty()) {
+            player.sendMessage(ConfigManager.color("&7You are not trusted in any Land. Use &e/lands create <name>&7."));
+            return;
+        }
+        player.sendMessage(ConfigManager.color("&6&lYOUR LANDS"));
+        for (LandsManager.LandData land : lands) {
+            String role = land.getRoleOf(player.getUniqueId());
+            player.sendMessage(ConfigManager.color("&e" + land.getName() + " &7- role &f" + role
+                    + " &7, chunks &f" + land.getChunks().size()));
+        }
+    }
+
+    private void handleRename(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage(ConfigManager.color("&cUsage: /lands rename <new-name>"));
+            return;
+        }
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        String newName = args[1];
+        if (!newName.matches("[A-Za-z0-9_-]{2,24}")) {
+            player.sendMessage(ConfigManager.color("&cName must be 2-24 letters, numbers, _ or -."));
+            return;
+        }
+        String oldName = land.getName();
+        if (!landsManager.renameLand(oldName, newName)) {
+            player.sendMessage(ConfigManager.color("&cThat name is already used."));
+            return;
+        }
+        landsManager.saveAll();
+        player.sendMessage(ConfigManager.color("&aRenamed '&e" + oldName + "&a' to '&e" + newName + "&a'."));
+    }
+
+    private void handleDescription(Player player, String[] args) {
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        if (args.length < 2) {
+            player.sendMessage(ConfigManager.color("&7Description: &f" + land.getDescription()));
+            player.sendMessage(ConfigManager.color("&cUsage: /lands desc <text>"));
+            return;
+        }
+        String text = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        if (text.length() > 100) text = text.substring(0, 100);
+        land.setDescription(text);
+        landsManager.saveAll();
+        player.sendMessage(ConfigManager.color("&aDescription updated."));
+    }
+
+    private void handleTransfer(Player player, String[] args) {
+        if (args.length < 3) {
+            player.sendMessage(ConfigManager.color("&cUsage: /lands transfer <player> confirm"));
+            return;
+        }
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        if (!args[2].equalsIgnoreCase("confirm")) {
+            player.sendMessage(ConfigManager.color("&cType &e/lands transfer " + args[1] + " confirm &cto give your Land away."));
+            return;
+        }
+        UUID target = resolvePlayerId(args[1]);
+        if (target == null) {
+            player.sendMessage(ConfigManager.color("&cPlayer '&e" + args[1] + "&c' was not found."));
+            return;
+        }
+        landsManager.transferLand(land.getName(), target);
+        land.getMemberRoles().put(player.getUniqueId(), "ADMIN");
+        landsManager.saveAll();
+        player.sendMessage(ConfigManager.color("&aLand '&e" + land.getName() + "&a' is now owned by &e" + args[1] + "&a."));
+        Player online = Bukkit.getPlayer(target);
+        if (online != null) {
+            online.sendMessage(ConfigManager.color("&aYou now own Land '&e" + land.getName() + "&a'."));
+        }
+    }
+
+    private void handleKick(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage(ConfigManager.color("&cUsage: /lands kick <player>"));
+            return;
+        }
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        UUID target = resolvePlayerId(args[1]);
+        if (target == null || land.getMemberRoles().remove(target) == null) {
+            player.sendMessage(ConfigManager.color("&cThat player is not a member of your Land."));
+            return;
+        }
+        landsManager.saveAll();
+        player.sendMessage(ConfigManager.color("&aKicked &e" + args[1] + " &afrom '&e" + land.getName() + "&a'."));
+    }
+
+    private void handleInvite(Player player, String[] args) {
+        if (args.length < 2) {
+            player.sendMessage(ConfigManager.color("&cUsage: /lands invite <player>"));
+            return;
+        }
+        LandsManager.LandData land = ownedLand(player);
+        if (land == null) return;
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            player.sendMessage(ConfigManager.color("&cPlayer '&e" + args[1] + "&c' must be online."));
+            return;
+        }
+        if (target.getUniqueId().equals(land.getOwnerId())) {
+            player.sendMessage(ConfigManager.color("&cThat player already owns this Land."));
+            return;
+        }
+        landsManager.getPendingInvites().put(target.getUniqueId(), land.getName());
+        player.sendMessage(ConfigManager.color("&aInvited &e" + target.getName() + " &ato '&e" + land.getName() + "&a'."));
+        target.sendMessage(ConfigManager.color("&e" + player.getName() + " &ainvited you to Land '&e" + land.getName()
+                + "&a. Use &e/lands accept&a or &e/lands deny&a."));
     }
 
     // ------------------------------------------------------------------
@@ -583,6 +764,10 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
     }
 
     private void handleUnstuck(Player player) {
+        if (!plugin.getConfig().getBoolean("lands.rtp-enabled", true)) {
+            player.sendMessage(ConfigManager.color("&cRandom teleport is disabled."));
+            return;
+        }
         if (landsManager.getLandAt(player.getLocation()) == null) {
             player.sendMessage(ConfigManager.color("&aYou are already in the wilderness."));
             return;
@@ -598,6 +783,10 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
     private void handleWild(Player player) {
         if (!player.hasPermission("blazecore.lands.wild")) {
             player.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+            return;
+        }
+        if (!plugin.getConfig().getBoolean("lands.rtp-enabled", true)) {
+            player.sendMessage(ConfigManager.color("&cRandom teleport is disabled."));
             return;
         }
         Location destination = findWilderness(player.getWorld(), player.getLocation());
@@ -1030,7 +1219,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                     player.sendMessage(ConfigManager.color("&cNo Land named '&e" + args[2] + "&c'."));
                 }
             }
-            case "unclaim" -> handleUnclaim(player);
+            case "unclaim" -> handleUnclaim(player, args);
             case "info" -> {
                 if (args.length < 3) {
                     player.sendMessage(ConfigManager.color("&cUsage: /lands admin info <land>"));
@@ -1114,8 +1303,8 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands &7- Open your Land menu"));
         player.sendMessage(ConfigManager.color("&e/lands create <name> &7- Create a Land"));
         player.sendMessage(ConfigManager.color("&e/lands delete <name> confirm &7- Delete your Land"));
-        player.sendMessage(ConfigManager.color("&e/lands claim &7- Claim the chunk you stand in"));
-        player.sendMessage(ConfigManager.color("&e/lands unclaim &7- Unclaim the chunk you stand in"));
+        player.sendMessage(ConfigManager.color("&e/lands claim [radius] &7- Claim the chunk you stand in (or a square)"));
+        player.sendMessage(ConfigManager.color("&e/lands unclaim [all confirm] &7- Unclaim chunks"));
         player.sendMessage(ConfigManager.color("&e/lands autoclaim &7- Claim chunks as you walk"));
         player.sendMessage(ConfigManager.color("&e/lands selection [pos1|pos2] &7- Land selection corners"));
         player.sendMessage(ConfigManager.color("&e/lands view [land] &7- Info or menu of a Land"));
@@ -1136,6 +1325,11 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         player.sendMessage(ConfigManager.color("&e/lands top &7- Top Lands leaderboard"));
         player.sendMessage(ConfigManager.color("&e/lands nation <create|info|list|invite|accept|deny|leave|ally|enemy> &7- Nations"));
         player.sendMessage(ConfigManager.color("&e/lands war <declare|surrender|list> &7- Wars"));
+        player.sendMessage(ConfigManager.color("&e/lands here/list/inspect &7- Land info and your Land list"));
+        player.sendMessage(ConfigManager.color("&e/lands invite/kick <player> &7- Invite or remove a member"));
+        player.sendMessage(ConfigManager.color("&e/lands rename <name> &7- Rename your Land"));
+        player.sendMessage(ConfigManager.color("&e/lands desc <text> &7- Set your Land description"));
+        player.sendMessage(ConfigManager.color("&e/lands transfer <player> confirm &7- Give your Land away"));
         player.sendMessage(ConfigManager.color("&e/lands reload &7- Reload Land data"));
     }
 
@@ -1147,8 +1341,8 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 2) {
             return switch (sub) {
-                case "delete", "view" -> filter(landNames(), args[1]);
-                case "trust", "untrust", "ban", "unban", "role" -> filter(onlineNames(), args[1]);
+                case "delete", "view", "inspect" -> filter(landNames(), args[1]);
+                case "trust", "untrust", "ban", "unban", "role", "kick", "invite", "transfer" -> filter(onlineNames(), args[1]);
                 case "selection" -> filter(List.of("pos1", "pos2", "clear"), args[1]);
                 case "subarea" -> filter(List.of("create", "delete", "list", "trust"), args[1]);
                 case "flag" -> filter(List.of("role"), args[1]);

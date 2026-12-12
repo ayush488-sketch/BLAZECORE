@@ -168,7 +168,7 @@ commands:
 
   lands:
     description: Complete Land Claiming, Nations and Wars GUI and commands
-    usage: /lands [menu|create|delete|claim|unclaim|autoclaim|selection|view|map|trust|untrust|accept|deny|ban|unban|role|flag|subarea|spawn|setspawn|unstuck|wild|chat|bank|taxes|rent|sell|top|nation|war|admin|reload|help]
+    usage: /lands [menu|create|delete|claim|unclaim|autoclaim|selection|view|map|trust|untrust|accept|deny|ban|unban|role|flag|subarea|spawn|setspawn|unstuck|wild|chat|bank|taxes|rent|sell|top|nation|war|admin|reload|help|here|list|inspect|rename|desc|transfer|kick|invite]
     aliases: [land]
     permission: blazecore.lands
 
