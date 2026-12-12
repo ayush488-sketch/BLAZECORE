@@ -496,6 +496,27 @@ public final class LandsManager {
         return result;
     }
 
+    /** Chunks claimed by the lands this player owns. */
+    public int getUsedClaims(UUID playerId) {
+        if (playerId == null) return 0;
+        int used = 0;
+        for (LandData land : landsByName.values()) {
+            if (playerId.equals(land.getOwnerId())) {
+                used += land.getChunks().size();
+            }
+        }
+        return used;
+    }
+
+    /** Claim limit for an online or offline player. 0 means unlimited. */
+    public int getClaimLimit(UUID playerId) {
+        Player online = playerId == null ? null : Bukkit.getPlayer(playerId);
+        if (online != null) {
+            return getClaimLimit(online);
+        }
+        return plugin.getConfig().getInt("lands.max-claims-default", 10);
+    }
+
     public NationData getNationByName(String name) {
         if (name == null) return null;
         return nations.get(name.toLowerCase(Locale.ROOT));

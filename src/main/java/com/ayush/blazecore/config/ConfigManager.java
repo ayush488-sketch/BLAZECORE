@@ -26,7 +26,9 @@ public final class ConfigManager {
             "spawners.yml",
             "shards.yml",
             "information.yml",
-            "lands.yml"
+            "lands.yml",
+            "chat.yml",
+            "CHATGAMES.yml"
     };
 
     public ConfigManager(BlazeCorePlugin plugin) {
@@ -70,6 +72,18 @@ public final class ConfigManager {
             try (InputStreamReader reader = new InputStreamReader(defStream, StandardCharsets.UTF_8)) {
                 YamlConfiguration defConfig = YamlConfiguration.loadConfiguration(reader);
                 config.setDefaults(defConfig);
+                // Add new keys to the server copy so every message and option stays editable.
+                boolean changed = false;
+                for (String key : defConfig.getKeys(true)) {
+                    if (defConfig.isConfigurationSection(key) || config.isSet(key)) {
+                        continue;
+                    }
+                    config.set(key, defConfig.get(key));
+                    changed = true;
+                }
+                if (changed) {
+                    config.save(file);
+                }
             } catch (IOException e) {
                 plugin.getLogger().log(Level.WARNING, "Could not load defaults for " + fileName, e);
             }

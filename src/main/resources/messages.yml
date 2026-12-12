@@ -189,3 +189,69 @@ lands:
   bank-no-economy: "%prefix%&cBank commands need an economy plugin (Vault)."
   bank-usage: "%prefix%&eUsage: /bank <deposit|take|info> <amount>"
   
+
+# Tags, chat colours and name colours
+chat:
+  format: "%name% %tag%&r %message%"
+  tag-locked: "%prefix%&cYou have not unlocked this tag."
+  tag-cleared: "%prefix%&7Tag removed."
+  tag-selected: "%prefix%&aTag selected: "
+  tag-exists: "%prefix%&cThat tag already exists."
+  tag-created: "%prefix%&aCreated tag &f%tag%&a."
+  tag-deleted: "%prefix%&aTag deleted."
+  tag-missing: "%prefix%&cThat tag does not exist."
+  colour-full: "%prefix%&cNo free colour slots."
+  colour-created: "%prefix%&aCreated colour in slot &f%slot%&a."
+  colour-deleted: "%prefix%&aColour deleted."
+  colour-missing: "%prefix%&cThat slot is empty."
+  colour-locked: "%prefix%&cYou have not unlocked this colour."
+  chat-selected: "%prefix%&aChat colour updated."
+  name-selected: "%prefix%&aName colour updated."
+  ignore-empty: "%prefix%&7You are not ignoring anyone."
+  ignore-list: "%prefix%&eIgnored: &f%players%"
+  ignore-self: "%prefix%&cYou cannot ignore yourself."
+  ignored: "%prefix%&aYou now ignore &f%player%&a."
+  unignored: "%prefix%&aYou no longer ignore &f%player%&a."
+  usage:
+    tag: "%prefix%&eUsage: /tag create <tagname> <description> | /tag delete <tagname>"
+    tag-delete: "%prefix%&eUsage: /tag delete <tagname>"
+    chatcolour: "%prefix%&eUsage: /chatcolour create <colour code> | /chatcolour delete <slot>"
+    namecolour: "%prefix%&eUsage: /namecolour create <colour code> | /namecolour delete <slot>"
+    delete-chatcolour: "%prefix%&eUsage: /chatcolour delete <slot>"
+    delete-namecolour: "%prefix%&eUsage: /namecolour delete <slot>"
+  gui:
+    tags-title: "&8&lTAGS &8» &7Choose your tag"
+    chat-title: "&8&lCHAT COLOURS &8» &7Choose your colour"
+    name-title: "&8&lNAME COLOURS &8» &7Choose your colour"
+  msg:
+    usage: "%prefix%&eUsage: /msg <player> <message>"
+    usage-reply: "%prefix%&eUsage: /reply <message>"
+    no-reply: "%prefix%&cNo one to reply to."
+    ignored: "%prefix%&cThat player is ignoring you."
+    you-ignore: "%prefix%&cYou ignore that player. Use /ignore to stop."
+    sent: "&7[&6You &7-> &e%player%&7] &f%message%"
+    received: "&7[&e%player% &7-> &6You&7] &f%message%"
+
+chatgames:
+  question: "&8&m------------------------------------------------\n&e&lCHAT GAME &8» &f%question%\n&7You have &e%duration% seconds&7. Type your answer in chat!\n&8&m------------------------------------------------"
+  correct: "&e&lCHAT GAME &8» &a%player% &fgot the correct answer: &e%answer%\n&7Time taken: &b%time%s"
+  nobody: "&e&lCHAT GAME &8» &cNobody answered in time. The answer was &f%answer%&c."
+  reward: "%prefix%&aYou received &6$%amount% &afor winning the chat game!"
+  started: "%prefix%&aChat games started."
+  stopped: "%prefix%&cChat games stopped."
+  reloaded: "%prefix%&aChat games reloaded."
+  usage: "%prefix%&eUsage: /chatgames <start|stop|reload>"
+
+pet:
+  usage: "%prefix%&eUsage: /pet <mob>"
+  unknown: "%prefix%&cUnknown mob: &f%mob%"
+  cannot-spawn: "%prefix%&cYou cannot use that mob as a pet."
+  spawned: "%prefix%&aSpawned your pet &e%mob%&a. Right-click it to ride."
+  not-owner: "%prefix%&cThis pet belongs to someone else."
+
+shardpay:
+  usage: "%prefix%&eUsage: /shardpay <player> <amount>"
+  self: "%prefix%&cYou cannot pay yourself."
+  not-enough: "%prefix%&cYou do not have enough Shards."
+  sent: "%prefix%&aYou paid &d%amount% Shards &ato &f%player%&a."
+  received: "%prefix%&aYou received &d%amount% Shards &afrom &f%player%&a."

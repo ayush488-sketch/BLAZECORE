@@ -1,5 +1,5 @@
 name: BLAZECORE
-version: '1.6.0'
+version: '1.7.0'
 main: com.ayush.blazecore.BlazeCorePlugin
 api-version: '1.21'
 authors: [Ayush]
@@ -182,7 +182,74 @@ commands:
     aliases: [land]
     permission: blazecore.lands
 
+  tag:
+    description: Create or delete tags, or open the tags menu
+    usage: /tag [create|delete] [name] [description]
+    permission: blazecore.tags
+  tags:
+    description: Open the tags menu
+    usage: /tags
+    permission: blazecore.tags
+  chatcolour:
+    description: Open the chat colour menu or manage chat colours
+    usage: /chatcolour [create <colour>|delete <slot>]
+    aliases: [chatcolor]
+    permission: blazecore.chatcolour
+  namecolour:
+    description: Open the name colour menu or manage name colours
+    usage: /namecolour [create <colour>|delete <slot>]
+    aliases: [namecolor]
+    permission: blazecore.namecolour
+  namecolours:
+    description: Open the name colour menu
+    usage: /namecolours
+    permission: blazecore.namecolour
+  msg:
+    description: Send a private message
+    usage: /msg <player> <message>
+    aliases: [tell, whisper, w]
+    permission: blazecore.msg
+  reply:
+    description: Reply to the last private message
+    usage: /reply <message>
+    aliases: [r]
+    permission: blazecore.msg
+  ignore:
+    description: Ignore or unignore a player
+    usage: /ignore [player]
+    permission: blazecore.ignore
+  chatgames:
+    description: Start, stop or reload chat games
+    usage: /chatgames <start|stop|reload>
+    permission: blazecore.chatgames.admin
+  pet:
+    description: Spawn a rideable pet (operators only)
+    usage: /pet <mob>
+    permission: blazecore.pet
+  shardpay:
+    description: Pay virtual shards to another player
+    usage: /shardpay <player> <amount>
+    permission: blazecore.shardpay
+
 permissions:
+  blazecore.tags:
+    default: true
+  blazecore.chatcolour:
+    default: true
+  blazecore.namecolour:
+    default: true
+  blazecore.msg:
+    default: true
+  blazecore.ignore:
+    default: true
+  blazecore.shardpay:
+    default: true
+  blazecore.chat.admin:
+    default: op
+  blazecore.chatgames.admin:
+    default: op
+  blazecore.pet:
+    default: op
   blazecore.admin:
     default: op
   blazecore.quests:

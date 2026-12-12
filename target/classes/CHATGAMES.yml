@@ -1,0 +1,44 @@
+# ==============================================================================
+# BLAZECORE Chat Games - edit this file and run /blazecore reload
+# ==============================================================================
+# For each game:
+#   question             : the question shown in chat
+#   duration             : seconds players have to answer
+#   answer               : the correct answer
+#   time-between-games   : seconds to wait before the next game
+#   reward               : money given by Vault/EssentialsX for the first correct answer
+#
+# Announcements run after the last game, then the games start again.
+#   announcement               : the message shown in chat
+#   time-between-announcements : seconds to wait before the next announcement
+# ==============================================================================
+
+enabled: true
+
+chat-games:
+  game1:
+    question: "Which mob explodes when it gets close to you?"
+    duration: 30
+    answer: "creeper"
+    time-between-games: 120
+    reward: 500
+  game2:
+    question: "How many blocks tall is a player? (number only)"
+    duration: 30
+    answer: "2"
+    time-between-games: 120
+    reward: 500
+  game3:
+    question: "What item do you need to mine diamonds? (two words)"
+    duration: 30
+    answer: "iron pickaxe"
+    time-between-games: 120
+    reward: 1000
+
+announcements:
+  announce1:
+    announcement: "&6&lTIP &8» &fYou can buy Shard tools with &b/shardshop&f."
+    time-between-announcements: 60
+  announce2:
+    announcement: "&6&lTIP &8» &fClaim your land with &b/claim&f and check it with &b/land claims&f."
+    time-between-announcements: 60

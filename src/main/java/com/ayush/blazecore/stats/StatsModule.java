@@ -90,6 +90,19 @@ public final class StatsModule implements Listener {
                 "&7Completed: &e" + dataManager.getCompletedQuests(targetUuid).size()
         )));
 
+        int claimsUsed = 0;
+        int claimsLimit = 0;
+        if (plugin.getLandsManager() != null) {
+            claimsUsed = plugin.getLandsManager().getUsedClaims(targetUuid);
+            claimsLimit = plugin.getLandsManager().getClaimLimit(targetUuid);
+        }
+        String left = claimsLimit <= 0 ? "Unlimited" : String.valueOf(Math.max(0, claimsLimit - claimsUsed));
+        inv.setItem(16, infoCard(Material.GRASS_BLOCK, "&6&lLand Claims", List.of(
+                "&7Claims used: &e" + claimsUsed,
+                "&7Claims left: &a" + left,
+                "&7Claim limit: &b" + (claimsLimit <= 0 ? "Unlimited" : String.valueOf(claimsLimit))
+        )));
+
         viewer.openInventory(inv);
     }
 

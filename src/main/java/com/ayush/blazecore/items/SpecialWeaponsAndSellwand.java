@@ -241,6 +241,11 @@ public final class SpecialWeaponsAndSellwand implements Listener {
                 sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
                 return true;
             }
+            // Only operators can give sellwands from a command.
+            if (sender instanceof Player playerSender && !playerSender.isOp()) {
+                sender.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                return true;
+            }
             if (args.length < 3 || !"give".equalsIgnoreCase(args[0])) {
                 sender.sendMessage(ConfigManager.color("&eUsage: /sellwand give <player> <1|2> [amount]"));
                 return true;

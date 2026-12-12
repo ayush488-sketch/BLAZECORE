@@ -4,11 +4,18 @@ import com.ayush.blazecore.afk.AfkZoneCommand;
 import com.ayush.blazecore.afk.AfkZoneManager;
 import com.ayush.blazecore.bounty.BountyCommand;
 import com.ayush.blazecore.bounty.BountyManager;
+import com.ayush.blazecore.chat.ChatCommand;
+import com.ayush.blazecore.chat.ChatGamesManager;
+import com.ayush.blazecore.chat.ChatListener;
+import com.ayush.blazecore.chat.ChatProfileGui;
+import com.ayush.blazecore.chat.ChatProfileManager;
+import com.ayush.blazecore.chat.PrivateMessageCommand;
 import com.ayush.blazecore.coinflip.CoinflipCommand;
 import com.ayush.blazecore.coinflip.CoinflipGui;
 import com.ayush.blazecore.coinflip.CoinflipManager;
 import com.ayush.blazecore.commands.BlazeCoreCommand;
 import com.ayush.blazecore.commands.KillCommand;
+import com.ayush.blazecore.commands.ShardPayCommand;
 import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
 import com.ayush.blazecore.duels.DuelManager;
@@ -26,6 +33,7 @@ import com.ayush.blazecore.listeners.CombatShardToolListener;
 import com.ayush.blazecore.listeners.PlayerSessionListener;
 import com.ayush.blazecore.mail.MailManager;
 import com.ayush.blazecore.ores.CustomOreManager;
+import com.ayush.blazecore.pets.PetManager;
 import com.ayush.blazecore.placeholder.BlazePlaceholders;
 import com.ayush.blazecore.quests.QuestCommand;
 import com.ayush.blazecore.quests.QuestGui;
@@ -56,6 +64,8 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private CustomOreManager customOreManager;
     private EnderChestManager enderChestManager;
     private Economy economy;
+    private ChatProfileManager chatProfileManager;
+    private ChatGamesManager chatGamesManager;
     private boolean saveQueued = false;
 
     @Override
@@ -83,6 +93,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
         registerDuelModule();
         registerSpecialToolsModule();
         registerSessionModule();
+        registerChatModule();
         registerLandsModule();
         registerPlaceholders();
         startAutoSaveTask();
@@ -277,6 +288,37 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
     }
 
+    private void registerChatModule() {
+        this.chatProfileManager = new ChatProfileManager(this, configManager);
+        ChatListener chatListener = new ChatListener(this, configManager, chatProfileManager);
+        ChatProfileGui chatProfileGui = new ChatProfileGui(this, configManager, chatProfileManager, chatListener);
+        ChatCommand chatCommand = new ChatCommand(this, configManager, chatProfileManager, chatProfileGui);
+        PrivateMessageCommand privateMessage = new PrivateMessageCommand(this, configManager, chatProfileManager);
+
+        getServer().getPluginManager().registerEvents(chatListener, this);
+        getServer().getPluginManager().registerEvents(chatProfileGui, this);
+        registerCommand("tag", chatCommand, chatCommand);
+        registerCommand("tags", chatCommand, chatCommand);
+        registerCommand("chatcolour", chatCommand, chatCommand);
+        registerCommand("namecolour", chatCommand, chatCommand);
+        registerCommand("namecolours", chatCommand, chatCommand);
+        registerCommand("ignore", chatCommand, chatCommand);
+        registerCommand("msg", privateMessage, null);
+        registerCommand("reply", privateMessage, null);
+
+        this.chatGamesManager = new ChatGamesManager(this, configManager);
+        getServer().getPluginManager().registerEvents(chatGamesManager, this);
+        registerCommand("chatgames", chatGamesManager, null);
+        chatGamesManager.reload();
+
+        PetManager petManager = new PetManager(this, configManager);
+        getServer().getPluginManager().registerEvents(petManager, this);
+        registerCommand("pet", petManager, null);
+
+        ShardPayCommand shardPayCommand = new ShardPayCommand(this, configManager, playerDataManager);
+        registerCommand("shardpay", shardPayCommand, shardPayCommand);
+    }
+
     private void registerPlaceholders() {
         if (getServer().getPluginManager().getPlugin("PlaceholderAPI") == null) {
             return;
@@ -320,6 +362,12 @@ public final class BlazeCorePlugin extends JavaPlugin {
         reloadConfig();
         if (virtualSpawnerManager != null) {
             virtualSpawnerManager.reloadTypes();
+        }
+        if (chatProfileManager != null) {
+            chatProfileManager.reloadDefinitions();
+        }
+        if (chatGamesManager != null) {
+            chatGamesManager.reload();
         }
     }
 

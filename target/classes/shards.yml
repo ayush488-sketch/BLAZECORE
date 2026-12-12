@@ -1,6 +1,9 @@
 # ==============================================================================
 # BLAZECORE Shard Shop & Custom Expiring Tools Configuration
 # ==============================================================================
+# item-model          : model name from the BLAZECORE resource pack
+# custom-model-data   : legacy number used by older Java clients
+# ==============================================================================
 
 shop:
   enabled: true
@@ -10,6 +13,8 @@ shop:
       slot: 10
       material: "NETHERITE_PICKAXE"
       name: "&b&lSHARD PICKAXE &7(&e7 Days&7)"
+      item-model: "shard_pickaxe"
+      custom-model-data: 1051
       shard-cost: 300
       expiring: true
       duration-days: 7
@@ -21,6 +26,8 @@ shop:
       slot: 12
       material: "NETHERITE_SWORD"
       name: "&c&lSHARD BLADE &7(&e7 Days&7)"
+      item-model: "shard_sword"
+      custom-model-data: 1050
       shard-cost: 350
       expiring: true
       duration-days: 7
@@ -32,6 +39,8 @@ shop:
       slot: 14
       material: "NETHERITE_AXE"
       name: "&6&lSHARD CLEAVER &7(&e7 Days&7)"
+      item-model: "shard_axe"
+      custom-model-data: 1052
       shard-cost: 350
       expiring: true
       duration-days: 7
@@ -55,4 +64,3 @@ shop:
       expiring: false
       duration-days: 0
       spawner-type: "BLAZE"
-      

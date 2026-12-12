@@ -1,0 +1,20 @@
+# ==============================================================================
+# BLAZECORE Tags, Chat Colours and Name Colours
+# ==============================================================================
+# Operators create these in game:
+#   /tag create <tagname> <description>
+#   /chatcolour create <colour code>
+#   /namecolour create <colour code>
+#
+# Give a rank access with LuckPerms:
+#   blazecore.tag.<tag id>
+#   blazecore.chatcolour.<slot>
+#   blazecore.namecolour.<slot>
+# Operators (blazecore.chat.admin) can use everything.
+# ==============================================================================
+
+tags: {}
+
+chat-colours: {}
+
+name-colours: {}
