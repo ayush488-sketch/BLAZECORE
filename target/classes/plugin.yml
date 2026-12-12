@@ -244,6 +244,10 @@ commands:
     usage: /guide
     permission: blazecore.guide
 
+  maintenance:
+    description: Toggle maintenance mode or allow a player to join
+    usage: /maintenance <add <player>|on|off>
+
 permissions:
   blazecore.tags:
     default: true
@@ -269,6 +273,8 @@ permissions:
     default: op
   blazecore.guide:
     default: true
+  blazecore.maintenance:
+    default: op
   blazecore.chat.admin:
     default: op
   blazecore.chatgames.admin:

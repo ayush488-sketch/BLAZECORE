@@ -31,7 +31,8 @@ public final class ConfigManager {
             "lands.yml",
             "chat.yml",
             "CHATGAMES.yml",
-            "warps.yml"
+            "warps.yml",
+            "maintenance.yml"
     };
 
     public ConfigManager(BlazeCorePlugin plugin) {

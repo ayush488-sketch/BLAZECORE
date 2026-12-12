@@ -11,6 +11,7 @@ import com.ayush.blazecore.chat.ChatProfileGui;
 import com.ayush.blazecore.chat.ChatProfileManager;
 import com.ayush.blazecore.chat.PrivateMessageCommand;
 import com.ayush.blazecore.guide.GuideCommand;
+import com.ayush.blazecore.maintenance.MaintenanceManager;
 import com.ayush.blazecore.reports.ReportManager;
 import com.ayush.blazecore.social.NicknameManager;
 import com.ayush.blazecore.warps.WarpsManager;
@@ -72,6 +73,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private ChatProfileManager chatProfileManager;
     private ChatGamesManager chatGamesManager;
     private WarpsManager warpsManager;
+    private MaintenanceManager maintenanceManager;
     private NicknameManager nicknameManager;
     private boolean saveQueued = false;
 
@@ -101,6 +103,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
         registerSpecialToolsModule();
         registerSessionModule();
         registerWarpsModule();
+        registerMaintenanceModule();
         registerSocialModule();
         registerChatModule();
         registerLandsModule();
@@ -304,6 +307,12 @@ public final class BlazeCorePlugin extends JavaPlugin {
         registerCommand("warp", warpsManager, null);
     }
 
+    private void registerMaintenanceModule() {
+        this.maintenanceManager = new MaintenanceManager(this, configManager);
+        getServer().getPluginManager().registerEvents(maintenanceManager, this);
+        registerCommand("maintenance", maintenanceManager, null);
+    }
+
     private void registerSocialModule() {
         this.nicknameManager = new NicknameManager(this);
         getServer().getPluginManager().registerEvents(nicknameManager, this);
@@ -403,6 +412,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
         if (warpsManager != null) {
             warpsManager.reload();
         }
+        if (maintenanceManager != null) {
+            maintenanceManager.reload();
+        }
         if (nicknameManager != null) {
             for (org.bukkit.entity.Player online : getServer().getOnlinePlayers()) {
                 nicknameManager.apply(online);
@@ -413,7 +425,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     /** Commands that only a server operator may run. */
     private static final java.util.Set<String> OPERATOR_COMMANDS = java.util.Set.of(
             "blazecore", "customenchantment", "afkzone", "announcement",
-            "specialweapons", "sellwand", "chatgames", "pet");
+            "specialweapons", "sellwand", "chatgames", "pet", "maintenance");
 
     private void registerCommand(String name, org.bukkit.command.CommandExecutor executor,
                                  org.bukkit.command.TabCompleter tabCompleter) {

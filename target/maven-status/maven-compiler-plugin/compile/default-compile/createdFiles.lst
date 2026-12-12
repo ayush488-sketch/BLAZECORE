@@ -24,6 +24,7 @@ com/ayush/blazecore/bounty/BountyCommand.class
 com/ayush/blazecore/coinflip/CoinflipCommand.class
 com/ayush/blazecore/mail/MailManager$1.class
 com/ayush/blazecore/spawners/VirtualSpawnerManager$SpawnerTypeConfig.class
+com/ayush/blazecore/maintenance/MaintenanceManager.class
 com/ayush/blazecore/reports/ReportManager$Report.class
 com/ayush/blazecore/quests/QuestManager$QuestEntry.class
 com/ayush/blazecore/lands/LandsListener.class
