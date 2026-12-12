@@ -1,0 +1,25 @@
+# ==============================================================================
+# BLAZECORE Maintenance Mode
+# Colours: use & codes or hex codes like &#FF55FF
+# ==============================================================================
+
+# Whether maintenance mode is currently on. Use /maintenance on or off.
+enabled: false
+
+# Players who can still join while maintenance is on. Names are case-insensitive.
+# Add yourself with /maintenance add <name> before turning maintenance on.
+allowed: []
+
+# MOTD shown to clients while maintenance is on (one line per list entry).
+motd:
+  - "&c&lUNDER MAINTENANCE"
+  - "&7WE'RE WORKING ON IT"
+
+# Message shown to a player who tries to join while not on the allowed list.
+kick-message: "&cSERVER IS CURRENTLY UNDER MAINTENANCE!"
+
+# Broadcast to online players when maintenance is turned on.
+on-message: "&c&lSERVER IS NOW UNDER MAINTENANCE!"
+
+# Broadcast to online players when maintenance is turned off.
+off-message: "&a&lSERVER IS BACK ONLINE!"
