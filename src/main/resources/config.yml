@@ -97,6 +97,7 @@ custom-enchantments:
     LUCKY_HARVEST: 6.0
     SHOCKWAVE: 0.01
     FROSTWALKER_PLUS: 0.08
+    THE_LIGHTNER: 0.196
   flying-blade-active-seconds: 3
   # Chance in percent that a librarian offers a Glass Breaker book.
   villager-trade-chance: 12.0

@@ -66,6 +66,7 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
     private final Map<java.util.UUID, RiptideRun> riptideRuns = new HashMap<>();
     private final Set<java.util.UUID> gliderActive = new HashSet<>();
     private final Map<java.util.UUID, Long> shockwaveCooldowns = new HashMap<>();
+    private final Map<java.util.UUID, Long> lightnerCooldowns = new HashMap<>();
     private final NamespacedKey glassSpeedKey;
     private final NamespacedKey levelKey;
     private boolean applyingRetaliation;
@@ -195,7 +196,7 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         if (args.length == 3) {
             return List.of("photosynthesis", "power_of_strength", "replanter", "glider",
                     "hasteful", "thorns_plus", "flying_blade", "glass_breaker",
-                    "lucky_harvest", "shockwave", "frostwalker_plus");
+                    "lucky_harvest", "shockwave", "frostwalker_plus", "the_lightner");
         }
         return List.of();
     }
@@ -242,6 +243,9 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         if (tableKey.contains("trail_ruins")) {
             types.add(CustomEnchantmentType.THORNS_PLUS);
         }
+        if (tableKey.contains("nether_bridge")) {
+            types.add(CustomEnchantmentType.THE_LIGHTNER);
+        }
         if (tableKey.contains("trial_chambers")
                 && (tableKey.contains("ominous") || tableKey.contains("vault"))) {
             types.add(CustomEnchantmentType.FLYING_BLADE);
@@ -261,6 +265,7 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             case LUCKY_HARVEST -> 6.0;
             case SHOCKWAVE -> 0.01;
             case FROSTWALKER_PLUS -> 0.08;
+            case THE_LIGHTNER -> 0.196;
         };
     }
 
@@ -691,6 +696,41 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             riptideRuns.put(event.getPlayer().getUniqueId(),
                     new RiptideRun(System.currentTimeMillis() + duration * 1000L, new HashSet<>()));
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTridentHit(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
+        if (!isEnabled() || !(event.getEntity() instanceof org.bukkit.entity.LivingEntity target)) {
+            return;
+        }
+        org.bukkit.entity.Player player = null;
+        org.bukkit.inventory.ItemStack trident = null;
+        org.bukkit.entity.Entity damager = event.getDamager();
+        if (damager instanceof org.bukkit.entity.Player p) {
+            trident = p.getInventory().getItemInMainHand();
+            if (!hasEnchantment(trident, CustomEnchantmentType.THE_LIGHTNER)) {
+                trident = p.getInventory().getItemInOffHand();
+            }
+            if (hasEnchantment(trident, CustomEnchantmentType.THE_LIGHTNER)) {
+                player = p;
+            }
+        } else if (damager instanceof org.bukkit.entity.Trident t) {
+            trident = t.getItem();
+            if (t.getShooter() instanceof org.bukkit.entity.Player p
+                    && hasEnchantment(trident, CustomEnchantmentType.THE_LIGHTNER)) {
+                player = p;
+            }
+        }
+        if (player == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long until = lightnerCooldowns.get(player.getUniqueId());
+        if (until != null && now < until) {
+            return;
+        }
+        lightnerCooldowns.put(player.getUniqueId(), now + 2000L);
+        target.getWorld().strikeLightning(target.getLocation());
     }
 
     @EventHandler(ignoreCancelled = true)

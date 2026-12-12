@@ -105,6 +105,9 @@ custom-enchantments:
   frostwalker-plus:
     name: "&b&lFROSTWALKER+"
     description: "&7Sprint on water to make frosted ice. Needs Depth Strider III on the boots."
+  the-lightner:
+    name: "&e&lTHE LIGHTNER"
+    description: "&7Summons lightning on the enemy you hit with an enchanted trident. Works without a thunderstorm. 2 second cooldown."
   needs-depth-strider: "%prefix%&cPut Depth Strider III on the boots first, then apply Frostwalker+."
 
 mail:

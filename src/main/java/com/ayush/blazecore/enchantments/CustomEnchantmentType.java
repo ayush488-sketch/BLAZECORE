@@ -15,7 +15,8 @@ public enum CustomEnchantmentType {
     GLASS_BREAKER("glass_breaker", "Glass Breaker", "custom-enchantments.glass-breaker", "GLASS_BREAKER"),
     LUCKY_HARVEST("lucky_harvest", "Lucky Harvest", "custom-enchantments.lucky-harvest", "LUCKY_HARVEST"),
     SHOCKWAVE("shockwave", "Shockwave", "custom-enchantments.shockwave", "SHOCKWAVE"),
-    FROSTWALKER_PLUS("frostwalker_plus", "Frostwalker+", "custom-enchantments.frostwalker-plus", "FROSTWALKER_PLUS");
+    FROSTWALKER_PLUS("frostwalker_plus", "Frostwalker+", "custom-enchantments.frostwalker-plus", "FROSTWALKER_PLUS"),
+    THE_LIGHTNER("the_lightner", "THE LIGHTNER", "custom-enchantments.the-lightner", "THE_LIGHTNER");
 
     private final String id;
     private final String displayName;
@@ -65,6 +66,7 @@ public enum CustomEnchantmentType {
                     || name.endsWith("_HOE");
             case LUCKY_HARVEST -> name.endsWith("_HOE") || name.endsWith("_PICKAXE");
             case SHOCKWAVE -> material == Material.MACE;
+            case THE_LIGHTNER -> material == Material.TRIDENT;
         };
     }
 
@@ -90,6 +92,7 @@ public enum CustomEnchantmentType {
             case "luckyharvest", "lucky" -> LUCKY_HARVEST;
             case "shockwave", "sonicboom" -> SHOCKWAVE;
             case "frostwalkerplus", "frostwalker" -> FROSTWALKER_PLUS;
+            case "thelightner", "lightner" -> THE_LIGHTNER;
             default -> null;
         };
     }
