@@ -238,10 +238,20 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
         this.landsManager = new LandsManager(this, configManager);
         this.landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
-        this.landsCommand = new LandsCommand(this, configManager, landsManager, landsGui);
+        com.ayush.blazecore.lands.LandsRentSellSubareaExtension landsExtension =
+                new com.ayush.blazecore.lands.LandsRentSellSubareaExtension(this, configManager, landsManager);
+        com.ayush.blazecore.lands.LandsBankRentSellGui landsBankGui =
+                new com.ayush.blazecore.lands.LandsBankRentSellGui(this, configManager, landsManager, landsExtension);
+        com.ayush.blazecore.lands.LandsSubareaGui landsSubareaGui =
+                new com.ayush.blazecore.lands.LandsSubareaGui(configManager, landsManager);
+        landsGui.setExtraGuis(landsSubareaGui, landsBankGui);
+        this.landsCommand = new LandsCommand(this, configManager, landsManager, landsGui,
+                landsSubareaGui, landsBankGui, landsExtension);
         this.landsUpkeepTask = new LandsUpkeepTask(this, configManager, landsManager);
 
         getServer().getPluginManager().registerEvents(landsGui, this);
+        getServer().getPluginManager().registerEvents(landsBankGui, this);
+        getServer().getPluginManager().registerEvents(landsSubareaGui, this);
         getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
         registerCommand("lands", landsCommand, landsCommand);

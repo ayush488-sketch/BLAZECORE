@@ -484,6 +484,23 @@ public final class LandsManager {
         return getNationByName(land.getNationName());
     }
 
+    public boolean removeLand(String name) {
+        if (name == null) return false;
+        LandData removed = landsByName.remove(name.toLowerCase(Locale.ROOT));
+        if (removed == null) return false;
+        activeWars.values().removeIf(war -> war.attackerLand().equalsIgnoreCase(name) || war.defenderLand().equalsIgnoreCase(name));
+        for (NationData nation : nations.values()) {
+            nation.getMemberLands().removeIf(member -> member.equalsIgnoreCase(name));
+        }
+        return true;
+    }
+
+    public NationData createNation(String name, UUID leaderId) {
+        NationData nation = new NationData(name, leaderId);
+        nations.put(name.toLowerCase(Locale.ROOT), nation);
+        return nation;
+    }
+
     public Collection<LandData> getAllLands() { return landsByName.values(); }
     public Map<String, NationData> getNations() { return nations; }
     public Map<String, ActiveWar> getActiveWars() { return activeWars; }

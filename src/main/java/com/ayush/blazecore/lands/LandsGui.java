@@ -23,12 +23,19 @@ public final class LandsGui implements Listener {
     private final PlayerDataManager dataManager;
     private final Map<UUID, String> selectedLand = new HashMap<>();
     private final Map<UUID, String> selectedRole = new HashMap<>();
+    private LandsSubareaGui subareaGui;
+    private LandsBankRentSellGui bankGui;
 
     public LandsGui(BlazeCorePlugin plugin, ConfigManager configManager, LandsManager landsManager, PlayerDataManager dataManager) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.landsManager = landsManager;
         this.dataManager = dataManager;
+    }
+
+    public void setExtraGuis(LandsSubareaGui subareaGui, LandsBankRentSellGui bankGui) {
+        this.subareaGui = subareaGui;
+        this.bankGui = bankGui;
     }
 
     public void openMainLandMenu(Player player, LandsManager.LandData land) {
@@ -160,19 +167,26 @@ public final class LandsGui implements Listener {
                 openNaturalFlagsMenu(player, land);
             } else if (slot == 13) {
                 player.closeInventory();
-                player.sendMessage(ConfigManager.color("&6Trusted Members in &e" + land.getName() + "&6: &f" + land.getMemberRoles().size()));
+                StringBuilder members = new StringBuilder();
+                for (UUID memberId : land.getMemberRoles().keySet()) {
+                    if (members.length() > 0) members.append("&7, &f");
+                    members.append(dataManager.getPlayerName(memberId));
+                }
+                player.sendMessage(ConfigManager.color("&6Trusted Members in &e" + land.getName() + "&6: &f"
+                        + (members.length() == 0 ? "none" : members.toString())));
             } else if (slot == 14) {
-                if (plugin.getEconomy() != null && plugin.getEconomy().has(player, 1000.0)) {
-                    plugin.getEconomy().withdrawPlayer(player, 1000.0);
-                    land.depositBank(1000.0);
-                    player.sendMessage(ConfigManager.color("&aDeposited &6$1,000 &ainto &e" + land.getName() + " &abank!"));
-                    openMainLandMenu(player, land);
+                if (bankGui != null) {
+                    bankGui.openBankMenu(player, land);
                 } else {
-                    player.sendMessage(ConfigManager.color("&cYou need &6$1,000 &cto quick-deposit into the Land bank."));
+                    player.sendMessage(ConfigManager.color("&cLand bank is not available."));
                 }
             } else if (slot == 15) {
-                player.closeInventory();
-                player.sendMessage(ConfigManager.color("&6Subareas in &e" + land.getName() + "&6: &f" + String.join(", ", land.getSubAreas().keySet())));
+                if (subareaGui != null) {
+                    subareaGui.openSubareasMenu(player, land);
+                } else {
+                    player.closeInventory();
+                    player.sendMessage(ConfigManager.color("&6Subareas in &e" + land.getName() + "&6: &f" + String.join(", ", land.getSubAreas().keySet())));
+                }
             } else if (slot == 16) {
                 openTopLandsMenu(player);
             }
