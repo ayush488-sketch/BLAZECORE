@@ -11,7 +11,11 @@ public enum CustomEnchantmentType {
     GLIDER("glider", "Glider", "custom-enchantments.glider", "GLIDER"),
     HASTEFUL("hasteful", "Hasteful", "custom-enchantments.hasteful", "HASTEFUL"),
     THORNS_PLUS("thorns_plus", "Thorns+", "custom-enchantments.thorns-plus", "THORNS_PLUS"),
-    FLYING_BLADE("flying_blade", "Flying Blade", "custom-enchantments.flying-blade", "FLYING_BLADE");
+    FLYING_BLADE("flying_blade", "Flying Blade", "custom-enchantments.flying-blade", "FLYING_BLADE"),
+    GLASS_BREAKER("glass_breaker", "Glass Breaker", "custom-enchantments.glass-breaker", "GLASS_BREAKER"),
+    LUCKY_HARVEST("lucky_harvest", "Lucky Harvest", "custom-enchantments.lucky-harvest", "LUCKY_HARVEST"),
+    SHOCKWAVE("shockwave", "Shockwave", "custom-enchantments.shockwave", "SHOCKWAVE"),
+    FROSTWALKER_PLUS("frostwalker_plus", "Frostwalker+", "custom-enchantments.frostwalker-plus", "FROSTWALKER_PLUS");
 
     private final String id;
     private final String displayName;
@@ -41,6 +45,10 @@ public enum CustomEnchantmentType {
         return lootChancePath;
     }
 
+    public int maxLevel() {
+        return this == GLASS_BREAKER ? 3 : 1;
+    }
+
     public boolean canApplyTo(Material material) {
         if (material == null) {
             return false;
@@ -48,11 +56,15 @@ public enum CustomEnchantmentType {
         String name = material.name();
         return switch (this) {
             case PHOTOSYNTHESIS, THORNS_PLUS -> isArmor(name);
-            case POWER_OF_STRENGTH -> name.endsWith("_BOOTS");
+            case POWER_OF_STRENGTH, FROSTWALKER_PLUS -> name.endsWith("_BOOTS");
             case REPLANTER -> name.endsWith("_HOE");
             case GLIDER -> name.endsWith("_CHESTPLATE");
             case HASTEFUL -> name.endsWith("_PICKAXE");
             case FLYING_BLADE -> material == Material.TRIDENT;
+            case GLASS_BREAKER -> name.endsWith("_PICKAXE") || name.endsWith("_SHOVEL")
+                    || name.endsWith("_HOE");
+            case LUCKY_HARVEST -> name.endsWith("_HOE") || name.endsWith("_PICKAXE");
+            case SHOCKWAVE -> material == Material.MACE;
         };
     }
 
@@ -74,6 +86,10 @@ public enum CustomEnchantmentType {
             case "hasteful" -> HASTEFUL;
             case "thornsplus", "thorns" -> THORNS_PLUS;
             case "flyingblade" -> FLYING_BLADE;
+            case "glassbreaker" -> GLASS_BREAKER;
+            case "luckyharvest", "lucky" -> LUCKY_HARVEST;
+            case "shockwave", "sonicboom" -> SHOCKWAVE;
+            case "frostwalkerplus", "frostwalker" -> FROSTWALKER_PLUS;
             default -> null;
         };
     }

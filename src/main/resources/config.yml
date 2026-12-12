@@ -92,7 +92,16 @@ custom-enchantments:
     HASTEFUL: 1.2
     THORNS_PLUS: 0.321
     FLYING_BLADE: 0.02
+    # Percent chance for each new enchantment in its loot table.
+    GLASS_BREAKER: 4.1
+    LUCKY_HARVEST: 6.0
+    SHOCKWAVE: 0.01
+    FROSTWALKER_PLUS: 0.08
   flying-blade-active-seconds: 3
+  # Chance in percent that a librarian offers a Glass Breaker book.
+  villager-trade-chance: 12.0
+  shockwave-cooldown-seconds: 20
+  frostwalker-radius: 2
 
 mail:
   gui-title: "&8&lYOUR MAIL"

@@ -93,6 +93,19 @@ custom-enchantments:
   flying-blade:
     name: "&3&lFLYING BLADE"
     description: "&7Riptide hits nearby unarmored players for 3 hearts."
+  glass-breaker:
+    name: "&f&lGLASS BREAKER"
+    description: "&7Breaks glass and panes faster. Levels I to III give a 15%, 40% and 70% boost."
+  lucky-harvest:
+    name: "&a&lLUCKY HARVEST"
+    description: "&7Mature crops give extra crops, extra seeds and rare lucky drops."
+  shockwave:
+    name: "&3&lSHOCKWAVE"
+    description: "&7A mace hit fires a sonic boom at what you look at. 20 second cooldown."
+  frostwalker-plus:
+    name: "&b&lFROSTWALKER+"
+    description: "&7Sprint on water to make frosted ice. Needs Depth Strider III on the boots."
+  needs-depth-strider: "%prefix%&cPut Depth Strider III on the boots first, then apply Frostwalker+."
 
 mail:
   usage: "%prefix%&eUsage: /mail send <player> <message> or /mail delete all"

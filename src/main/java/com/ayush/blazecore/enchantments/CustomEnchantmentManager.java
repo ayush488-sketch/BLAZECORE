@@ -5,8 +5,15 @@ import com.ayush.blazecore.config.ConfigManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Villager;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -20,6 +27,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.VillagerAcquireTradeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -28,12 +36,14 @@ import org.bukkit.event.player.PlayerRiptideEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.RayTraceResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,12 +65,18 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
     private final NamespacedKey bookTypeKey;
     private final Map<java.util.UUID, RiptideRun> riptideRuns = new HashMap<>();
     private final Set<java.util.UUID> gliderActive = new HashSet<>();
+    private final Map<java.util.UUID, Long> shockwaveCooldowns = new HashMap<>();
+    private final NamespacedKey glassSpeedKey;
+    private final NamespacedKey levelKey;
     private boolean applyingRetaliation;
+    private boolean applyingShockwave;
 
     public CustomEnchantmentManager(BlazeCorePlugin plugin, ConfigManager configManager) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.bookTypeKey = new NamespacedKey(plugin, "custom_enchantment_book");
+        this.glassSpeedKey = new NamespacedKey(plugin, "glass_breaker_speed");
+        this.levelKey = new NamespacedKey(plugin, "custom_enchant_level");
         startPassiveEffects();
     }
 
@@ -75,9 +91,38 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             sender.sendMessage(ConfigManager.color("&cCustom enchantments are disabled."));
             return true;
         }
-        if (args.length != 4 || !"give".equalsIgnoreCase(args[0])) {
+        if (args.length >= 2 && "apply".equalsIgnoreCase(args[0])) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(configManager.getMessage("player-only", "%prefix%&cOnly players can do that."));
+                return true;
+            }
+            CustomEnchantmentType type = CustomEnchantmentType.parse(args[1]);
+            ItemStack hand = player.getInventory().getItemInMainHand();
+            if (type == null || !type.canApplyTo(hand.getType())) {
+                player.sendMessage(configManager.getMessage("custom-enchantments.invalid-type",
+                        "%prefix%&cThat enchantment cannot go on the item in your hand."));
+                return true;
+            }
+            int level = 1;
+            if (args.length >= 3) {
+                try {
+                    level = Math.min(type.maxLevel(), Math.max(1, Integer.parseInt(args[2])));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            ItemStack result = buildResult(hand, type, level);
+            if (result != null) {
+                player.getInventory().setItemInMainHand(result);
+                player.sendMessage(configManager.getMessage("custom-enchantments.applied",
+                                "%prefix%&aApplied &d%enchantment% &ato your item.")
+                        .replace("%enchantment%", type.displayName()
+                                + (level > 1 ? " " + roman(level) : "")));
+            }
+            return true;
+        }
+        if (args.length < 4 || !"give".equalsIgnoreCase(args[0])) {
             sender.sendMessage(configManager.getMessage("custom-enchantments.usage",
-                    "%prefix%&eUsage: /customenchantment give <player> <type> <amount>"));
+                    "%prefix%&eUsage: /customenchantment give <player> <type> <amount> [level] | /customenchantment apply <type> [level]"));
             return true;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
@@ -104,7 +149,14 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             return true;
         }
 
-        ItemStack book = createBook(type);
+        int level = 1;
+        if (args.length >= 5) {
+            try {
+                level = Math.min(type.maxLevel(), Math.max(1, Integer.parseInt(args[4])));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        ItemStack book = createBook(type, level);
         int remaining = amount;
         while (remaining > 0) {
             int stackAmount = Math.min(remaining, book.getMaxStackSize());
@@ -142,7 +194,8 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         }
         if (args.length == 3) {
             return List.of("photosynthesis", "power_of_strength", "replanter", "glider",
-                    "hasteful", "thorns_plus", "flying_blade");
+                    "hasteful", "thorns_plus", "flying_blade", "glass_breaker",
+                    "lucky_harvest", "shockwave", "frostwalker_plus");
         }
         return List.of();
     }
@@ -154,47 +207,81 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             return;
         }
         String tableKey = event.getLootTable().getKey().getKey().toLowerCase(Locale.ROOT);
-        CustomEnchantmentType type = lootTypeFor(tableKey);
-        if (type == null) {
-            return;
+        for (CustomEnchantmentType type : lootTypesFor(tableKey)) {
+            double chance = plugin.getConfig().getDouble(
+                    "custom-enchantments.loot-chances." + type.lootChancePath(), defaultLootChance(type));
+            if (chance <= 0 || chance > 100 || ThreadLocalRandom.current().nextDouble(100.0) >= chance) {
+                continue;
+            }
+            int level = type == CustomEnchantmentType.GLASS_BREAKER
+                    ? ThreadLocalRandom.current().nextInt(1, 4) : 1;
+            event.getLoot().add(createBook(type, level));
         }
-        double chance = plugin.getConfig().getDouble(
-                "custom-enchantments.loot-chances." + type.lootChancePath(), defaultLootChance(type));
-        if (chance <= 0 || chance > 100 || ThreadLocalRandom.current().nextDouble(100.0) >= chance) {
-            return;
-        }
-        event.getLoot().add(createBook(type));
     }
 
-    private CustomEnchantmentType lootTypeFor(String tableKey) {
+    private List<CustomEnchantmentType> lootTypesFor(String tableKey) {
+        List<CustomEnchantmentType> types = new ArrayList<>();
         if (tableKey.contains("shipwreck")) {
-            return CustomEnchantmentType.PHOTOSYNTHESIS;
+            types.add(CustomEnchantmentType.PHOTOSYNTHESIS);
+            types.add(CustomEnchantmentType.FROSTWALKER_PLUS);
+        }
+        if (tableKey.contains("desert_pyramid")) {
+            types.add(CustomEnchantmentType.GLASS_BREAKER);
+        }
+        if (tableKey.contains("village_weaponsmith") || tableKey.contains("village_toolsmith")
+                || tableKey.contains("village_armorer")) {
+            types.add(CustomEnchantmentType.LUCKY_HARVEST);
         }
         if (tableKey.contains("bastion")) {
-            return CustomEnchantmentType.POWER_OF_STRENGTH;
+            types.add(CustomEnchantmentType.POWER_OF_STRENGTH);
         }
         if (tableKey.contains("ancient_city")) {
-            return CustomEnchantmentType.HASTEFUL;
+            types.add(CustomEnchantmentType.HASTEFUL);
+            types.add(CustomEnchantmentType.SHOCKWAVE);
         }
         if (tableKey.contains("trail_ruins")) {
-            return CustomEnchantmentType.THORNS_PLUS;
+            types.add(CustomEnchantmentType.THORNS_PLUS);
         }
         if (tableKey.contains("trial_chambers")
                 && (tableKey.contains("ominous") || tableKey.contains("vault"))) {
-            return CustomEnchantmentType.FLYING_BLADE;
+            types.add(CustomEnchantmentType.FLYING_BLADE);
         }
-        return null;
+        return types;
     }
 
     private double defaultLootChance(CustomEnchantmentType type) {
         return switch (type) {
+            case REPLANTER, GLIDER -> 0.0;
             case PHOTOSYNTHESIS -> 0.06;
             case POWER_OF_STRENGTH -> 0.05;
             case HASTEFUL -> 1.2;
             case THORNS_PLUS -> 0.321;
             case FLYING_BLADE -> 0.02;
-            default -> 0.0;
+            case GLASS_BREAKER -> 4.1;
+            case LUCKY_HARVEST -> 6.0;
+            case SHOCKWAVE -> 0.01;
+            case FROSTWALKER_PLUS -> 0.08;
         };
+    }
+
+    @EventHandler
+    public void onVillagerTrade(VillagerAcquireTradeEvent event) {
+        if (!isEnabled() || !(event.getEntity() instanceof Villager villager)
+                || villager.getProfession() != Villager.Profession.LIBRARIAN) {
+            return;
+        }
+        double chance = plugin.getConfig().getDouble(
+                "custom-enchantments.villager-trade-chance", 12.0);
+        if (chance <= 0 || ThreadLocalRandom.current().nextDouble(100.0) >= chance) {
+            return;
+        }
+        int level = ThreadLocalRandom.current().nextInt(1, 4);
+        ItemStack book = createBook(CustomEnchantmentType.GLASS_BREAKER, level);
+        MerchantRecipe recipe = new MerchantRecipe(book, 4);
+        recipe.addIngredient(new ItemStack(Material.EMERALD,
+                20 + ThreadLocalRandom.current().nextInt(13)));
+        recipe.setVillagerExperience(5);
+        event.setRecipe(recipe);
     }
 
     @EventHandler
@@ -214,28 +301,71 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         if (type == null) {
             return;
         }
-        if (target == null || target.getType().isAir()
-                || target.getAmount() != 1 || !type.canApplyTo(target.getType()) || hasEnchantment(target, type)) {
+        int bookLevel = type == getBookType(first) ? getBookLevel(first) : getBookLevel(second);
+        int newLevel = nextLevel(target, type, bookLevel);
+        if (newLevel <= 0) {
             event.setResult(null);
             anvil.setRepairCost(0);
             return;
         }
+        if (type == CustomEnchantmentType.FROSTWALKER_PLUS && !hasDepthStriderThree(target)) {
+            event.setResult(null);
+            anvil.setRepairCost(0);
+            return;
+        }
+        event.setResult(buildResult(target, type, newLevel));
+        anvil.setRepairCost(0);
+    }
 
+    private int nextLevel(ItemStack target, CustomEnchantmentType type, int bookLevel) {
+        if (target == null || target.getType().isAir() || target.getAmount() != 1
+                || !type.canApplyTo(target.getType())) {
+            return 0;
+        }
+        int current = getEnchantLevel(target, type);
+        if (type.maxLevel() <= 1) {
+            return current > 0 ? 0 : 1;
+        }
+        if (current >= type.maxLevel()) {
+            return 0;
+        }
+        return current == 0 ? Math.min(bookLevel, type.maxLevel())
+                : Math.min(type.maxLevel(), current + 1);
+    }
+
+    private ItemStack buildResult(ItemStack target, CustomEnchantmentType type, int level) {
         ItemStack result = target.clone();
         ItemMeta meta = result.getItemMeta();
         if (meta == null) {
-            event.setResult(null);
-            anvil.setRepairCost(0);
-            return;
+            return null;
         }
         meta.getPersistentDataContainer().set(enchantmentKey(type), PersistentDataType.BYTE, (byte) 1);
+        if (type.maxLevel() > 1) {
+            meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
+        }
         List<String> lore = meta.hasLore() && meta.getLore() != null
                 ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-        lore.add(ConfigManager.color("&d" + type.displayName()));
+        String plainName = org.bukkit.ChatColor.stripColor(ConfigManager.color(type.displayName()));
+        lore.removeIf(line -> line != null && org.bukkit.ChatColor.stripColor(line).startsWith(plainName));
+        lore.add(ConfigManager.color("&d" + type.displayName() + (level > 1 ? " " + roman(level) : "")));
         meta.setLore(lore);
         result.setItemMeta(meta);
-        event.setResult(result);
-        anvil.setRepairCost(1);
+        return result;
+    }
+
+    private String roman(int level) {
+        return switch (level) {
+            case 2 -> "II";
+            case 3 -> "III";
+            default -> "I";
+        };
+    }
+
+    private boolean hasDepthStriderThree(ItemStack stack) {
+        if (stack == null || !stack.hasItemMeta() || stack.getItemMeta() == null) {
+            return false;
+        }
+        return stack.getItemMeta().getEnchantLevel(Enchantment.DEPTH_STRIDER) >= 3;
     }
 
     @EventHandler
@@ -257,29 +387,45 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             return;
         }
         event.setCancelled(true);
-        int cost = Math.max(1, anvil.getRepairCost());
-        if (player.getGameMode() != org.bukkit.GameMode.CREATIVE && player.getLevel() < cost) {
-            player.sendMessage(configManager.getMessage("custom-enchantments.insufficient-levels",
-                    "%prefix%&cYou need &e%levels% &clevel to apply this enchantment.")
-                    .replace("%levels%", String.valueOf(cost)));
-            return;
-        }
 
         ItemStack first = anvil.getFirstItem();
         ItemStack second = anvil.getSecondItem();
         ItemStack book = getBookType(first) != null ? first : second;
         ItemStack target = book == first ? second : first;
         CustomEnchantmentType bookType = getBookType(book);
-        if (bookType == null || target == null || target.getAmount() != 1
-                || !bookType.canApplyTo(target.getType()) || hasEnchantment(target, bookType)) {
+        if (bookType == null) {
             anvil.setItem(2, null);
             return;
         }
-        if (player.getGameMode() != org.bukkit.GameMode.CREATIVE) {
+        int newLevel = nextLevel(target, bookType, getBookLevel(book));
+        if (newLevel <= 0) {
+            anvil.setItem(2, null);
+            return;
+        }
+        if (bookType == CustomEnchantmentType.FROSTWALKER_PLUS && !hasDepthStriderThree(target)) {
+            anvil.setItem(2, null);
+            player.sendMessage(configManager.getMessage("custom-enchantments.needs-depth-strider",
+                    "%prefix%&cPut Depth Strider III on the boots first, then apply Frostwalker+."));
+            return;
+        }
+
+        int cost = Math.max(0, anvil.getRepairCost());
+        if (cost > 0 && player.getGameMode() != org.bukkit.GameMode.CREATIVE
+                && player.getLevel() < cost) {
+            player.sendMessage(configManager.getMessage("custom-enchantments.insufficient-levels",
+                    "%prefix%&cYou need &e%levels% &clevel to apply this enchantment.")
+                    .replace("%levels%", String.valueOf(cost)));
+            return;
+        }
+        if (cost > 0 && player.getGameMode() != org.bukkit.GameMode.CREATIVE) {
             player.setLevel(player.getLevel() - cost);
         }
 
-        ItemStack result = preview.clone();
+        ItemStack result = buildResult(target, bookType, newLevel);
+        if (result == null) {
+            anvil.setItem(2, null);
+            return;
+        }
         result.setAmount(1);
         Map<Integer, ItemStack> overflow = player.getInventory().addItem(result);
         for (ItemStack excess : overflow.values()) {
@@ -287,31 +433,20 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         }
 
         if (book.getAmount() <= 1) {
-            if (book == first) {
-                anvil.setItem(0, null);
-            } else {
-                anvil.setItem(1, null);
-            }
+            anvil.setItem(book == first ? 0 : 1, null);
         } else {
             ItemStack remaining = book.clone();
             remaining.setAmount(book.getAmount() - 1);
-            if (book == first) {
-                anvil.setItem(0, remaining);
-            } else {
-                anvil.setItem(1, remaining);
-            }
+            anvil.setItem(book == first ? 0 : 1, remaining);
         }
-        if (book == first) {
-            anvil.setItem(1, null);
-        } else {
-            anvil.setItem(0, null);
-        }
+        anvil.setItem(book == first ? 1 : 0, null);
         anvil.setRepairCost(0);
         anvil.setItem(2, null);
         player.updateInventory();
         player.sendMessage(configManager.getMessage("custom-enchantments.applied",
                         "%prefix%&aApplied &d%enchantment% &ato your item.")
-                .replace("%enchantment%", bookType.displayName()));
+                .replace("%enchantment%", bookType.displayName()
+                        + (newLevel > 1 ? " " + roman(newLevel) : "")));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -399,6 +534,100 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         return false;
     }
 
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onLuckyHarvest(BlockBreakEvent event) {
+        if (!isEnabled()) {
+            return;
+        }
+        Player player = event.getPlayer();
+        ItemStack tool = player.getInventory().getItemInMainHand();
+        if (!hasEnchantment(tool, CustomEnchantmentType.LUCKY_HARVEST)
+                || hasEnchantment(tool, CustomEnchantmentType.REPLANTER)) {
+            return;
+        }
+        Block block = event.getBlock();
+        Material produce = produceFor(block.getType());
+        if (produce == null || !(block.getBlockData() instanceof Ageable ageable)
+                || ageable.getAge() < ageable.getMaximumAge()) {
+            return;
+        }
+        List<ItemStack> drops = new ArrayList<>(block.getDrops(tool, player));
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (random.nextDouble() < 0.30) {
+            drops.add(new ItemStack(produce, 1 + random.nextInt(2)));
+        }
+        Material seed = seedFor(block.getType());
+        if (seed != null && random.nextDouble() < 0.25) {
+            drops.add(new ItemStack(seed, 1 + random.nextInt(2)));
+        }
+        if (block.getType() == Material.POTATOES && random.nextDouble() < 0.08) {
+            drops.add(new ItemStack(Material.POISONOUS_POTATO));
+        }
+        if (random.nextDouble() < 0.03) {
+            drops.add(new ItemStack(random.nextBoolean() ? Material.EMERALD : Material.GOLD_NUGGET,
+                    1 + random.nextInt(3)));
+        }
+        event.setDropItems(false);
+        for (ItemStack drop : drops) {
+            block.getWorld().dropItemNaturally(block.getLocation(), drop);
+        }
+    }
+
+    private Material produceFor(Material crop) {
+        return switch (crop) {
+            case WHEAT -> Material.WHEAT;
+            case CARROTS -> Material.CARROT;
+            case POTATOES -> Material.POTATO;
+            case BEETROOTS -> Material.BEETROOT;
+            case NETHER_WART -> Material.NETHER_WART;
+            default -> null;
+        };
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onShockwave(EntityDamageByEntityEvent event) {
+        if (!isEnabled() || applyingShockwave) {
+            return;
+        }
+        Player attacker = resolvePlayer(event.getDamager());
+        if (attacker == null) {
+            return;
+        }
+        ItemStack hand = attacker.getInventory().getItemInMainHand();
+        if (hand.getType() != Material.MACE
+                || !hasEnchantment(hand, CustomEnchantmentType.SHOCKWAVE)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long until = shockwaveCooldowns.get(attacker.getUniqueId());
+        if (until != null && now < until) {
+            return;
+        }
+        long cooldown = Math.max(1L, plugin.getConfig().getLong(
+                "custom-enchantments.shockwave-cooldown-seconds", 20L)) * 1000L;
+        shockwaveCooldowns.put(attacker.getUniqueId(), now + cooldown);
+
+        org.bukkit.Location eye = attacker.getEyeLocation();
+        org.bukkit.util.Vector direction = eye.getDirection();
+        RayTraceResult hit = attacker.getWorld().rayTrace(eye, direction, 15,
+                org.bukkit.FluidCollisionMode.NEVER, true, 0.4,
+                entity -> entity != attacker && entity instanceof LivingEntity);
+        org.bukkit.Location point = eye.clone().add(direction.clone().multiply(12));
+        if (hit != null && hit.getHitPosition() != null) {
+            point = hit.getHitPosition().toLocation(attacker.getWorld());
+        }
+        attacker.getWorld().spawnParticle(Particle.SONIC_BOOM, point, 1, 0, 0, 0, 0);
+        attacker.getWorld().playSound(eye, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.5f, 1.0f);
+        if (hit != null && hit.getHitEntity() instanceof LivingEntity target) {
+            applyingShockwave = true;
+            try {
+                target.damage(8.0, attacker);
+            } finally {
+                applyingShockwave = false;
+            }
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onPlayerDamage(EntityDamageByEntityEvent event) {
         if (!isEnabled() || applyingRetaliation || !(event.getEntity() instanceof Player wearer)) {
@@ -480,6 +709,8 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             }
         }
 
+        applyFrostwalker(player, event.getFrom(), event.getTo());
+
         RiptideRun run = riptideRuns.get(player.getUniqueId());
         if (run == null) {
             return;
@@ -502,6 +733,7 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
     public void onPlayerQuit(PlayerQuitEvent event) {
         riptideRuns.remove(event.getPlayer().getUniqueId());
         gliderActive.remove(event.getPlayer().getUniqueId());
+        shockwaveCooldowns.remove(event.getPlayer().getUniqueId());
     }
 
     private void startPassiveEffects() {
@@ -513,6 +745,7 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
                 }
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     applyWornEffects(player);
+                    applyGlassBreakerSpeed(player);
                     if (hasEnchantmentInInventory(player, CustomEnchantmentType.HASTEFUL)) {
                         maintainEffect(player, PotionEffectType.HASTE);
                     }
@@ -571,6 +804,55 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
         return plugin.getConfig().getBoolean("custom-enchantments.enabled", true);
     }
 
+    private void applyFrostwalker(Player player, org.bukkit.Location from, org.bukkit.Location to) {
+        ItemStack boots = player.getInventory().getBoots();
+        if (!hasEnchantment(boots, CustomEnchantmentType.FROSTWALKER_PLUS)) {
+            return;
+        }
+        double moved = Math.hypot(to.getX() - from.getX(), to.getZ() - from.getZ());
+        if (moved < 0.08 && !player.isSprinting()) {
+            return;
+        }
+        Block below = player.getLocation().getBlock().getRelative(0, -1, 0);
+        if (below.getType() != Material.WATER) {
+            below = player.getLocation().getBlock();
+            if (below.getType() != Material.WATER) {
+                return;
+            }
+        }
+        int radius = Math.max(1, plugin.getConfig().getInt("custom-enchantments.frostwalker-radius", 2));
+        for (int x = -radius; x <= radius; x++) {
+            for (int z = -radius; z <= radius; z++) {
+                Block water = below.getRelative(x, 0, z);
+                if (water.getType() == Material.WATER) {
+                    water.setType(Material.FROSTED_ICE);
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        if (water.getType() == Material.FROSTED_ICE) {
+                            water.setType(Material.WATER);
+                        }
+                    }, 100L);
+                }
+            }
+        }
+    }
+
+    private void applyGlassBreakerSpeed(Player player) {
+        org.bukkit.attribute.AttributeInstance instance =
+                player.getAttribute(Attribute.BLOCK_BREAK_SPEED);
+        if (instance == null) {
+            return;
+        }
+        instance.removeModifier(glassSpeedKey);
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        int level = getEnchantLevel(hand, CustomEnchantmentType.GLASS_BREAKER);
+        if (level <= 0) {
+            return;
+        }
+        double boost = level >= 3 ? 0.70 : level == 2 ? 0.40 : 0.15;
+        instance.addModifier(new AttributeModifier(glassSpeedKey, boost,
+                AttributeModifier.Operation.ADD_SCALAR));
+    }
+
     private boolean hasNoArmor(Player player) {
         for (ItemStack armor : player.getInventory().getArmorContents()) {
             if (armor != null && !armor.getType().isAir()) {
@@ -592,6 +874,10 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
     }
 
     private ItemStack createBook(CustomEnchantmentType type) {
+        return createBook(type, 1);
+    }
+
+    private ItemStack createBook(CustomEnchantmentType type, int level) {
         ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
         ItemMeta meta = book.getItemMeta();
         if (meta != null) {
@@ -599,12 +885,36 @@ public final class CustomEnchantmentManager implements Listener, CommandExecutor
             meta.setDisplayName(ConfigManager.color(message(type.messagePath() + ".name",
                     "&d&l" + type.displayName())));
             String description = message(type.messagePath() + ".description", "&7A rare BLAZECORE custom enchantment.");
-            meta.setLore(List.of(ConfigManager.color(message("custom-enchantments.book-lore",
-                    "&7%description%").replace("%description%", description))));
+            List<String> lore = new ArrayList<>();
+            if (level > 1) {
+                lore.add(ConfigManager.color("&7Level: &d" + roman(level)));
+            }
+            lore.add(ConfigManager.color(message("custom-enchantments.book-lore",
+                    "&7%description%").replace("%description%", description)));
+            meta.setLore(lore);
             meta.getPersistentDataContainer().set(bookTypeKey, PersistentDataType.STRING, type.id());
+            meta.getPersistentDataContainer().set(levelKey, PersistentDataType.INTEGER, level);
             book.setItemMeta(meta);
         }
         return book;
+    }
+
+    private int getBookLevel(ItemStack book) {
+        if (book == null || !book.hasItemMeta()) {
+            return 1;
+        }
+        Integer level = book.getItemMeta().getPersistentDataContainer()
+                .get(levelKey, PersistentDataType.INTEGER);
+        return level == null ? 1 : Math.max(1, level);
+    }
+
+    private int getEnchantLevel(ItemStack stack, CustomEnchantmentType type) {
+        if (!hasEnchantment(stack, type)) {
+            return 0;
+        }
+        Integer level = stack.getItemMeta().getPersistentDataContainer()
+                .get(levelKey, PersistentDataType.INTEGER);
+        return level == null ? 1 : Math.max(1, level);
     }
 
     private String message(String path, String fallback) {
