@@ -111,7 +111,7 @@ public final class LandsManager {
         public String getRoleOf(UUID uuid) {
             if (uuid == null) return "VISITOR";
             if (uuid.equals(ownerId)) return "OWNER";
-            return memberRoles.getOrDefault(uuid, "VISITOR");
+            return memberRoles.getOrDefault(uuid, "VISITOR").toUpperCase(Locale.ROOT);
         }
 
         public boolean hasRoleFlag(UUID uuid, String flag) {
@@ -123,7 +123,7 @@ public final class LandsManager {
             if ("OWNER".equals(role)) return true;
             Map<String, Boolean> flags = roleFlags.get(role);
             if (flags == null) return defaultValue;
-            return flags.getOrDefault(flag.toLowerCase(Locale.ROOT), defaultValue);
+            return flags.getOrDefault(flag.toUpperCase(Locale.ROOT), defaultValue);
         }
 
         public boolean getNaturalFlag(String flag) {
@@ -131,7 +131,7 @@ public final class LandsManager {
         }
 
         public boolean getNaturalFlag(String flag, boolean defaultValue) {
-            return naturalFlags.getOrDefault(flag.toLowerCase(Locale.ROOT), defaultValue);
+            return naturalFlags.getOrDefault(flag.toUpperCase(Locale.ROOT), defaultValue);
         }
     }
 
@@ -201,24 +201,34 @@ public final class LandsManager {
 
     public void applyDefaultFlags(LandData land) {
         if (land == null) return;
-        land.getNaturalFlags().putIfAbsent("pvp", false);
-        land.getNaturalFlags().putIfAbsent("mob-spawning", true);
-        land.getNaturalFlags().putIfAbsent("tnt", false);
-        land.getNaturalFlags().putIfAbsent("fire-spread", false);
+        land.getNaturalFlags().putIfAbsent("TNT_DAMAGE", false);
+        land.getNaturalFlags().putIfAbsent("FIRE_SPREAD", false);
+        land.getNaturalFlags().putIfAbsent("MONSTER_SPAWN", true);
+        land.getNaturalFlags().putIfAbsent("ANIMAL_SPAWN", true);
+        land.getNaturalFlags().putIfAbsent("ENTITY_GRIEF", false);
+        land.getNaturalFlags().putIfAbsent("PISTON_FLOW", true);
+        land.getNaturalFlags().putIfAbsent("WATER_FLOW", true);
+        land.getNaturalFlags().putIfAbsent("ENTER_LEAVE_MESSAGES", true);
+        land.getNaturalFlags().putIfAbsent("PVP", true);
 
-        Map<String, Boolean> memberFlags = new ConcurrentHashMap<>();
-        memberFlags.put("build", true);
-        memberFlags.put("break", true);
-        memberFlags.put("interact", true);
-        memberFlags.put("containers", true);
-        land.getRoleFlags().putIfAbsent("MEMBER", memberFlags);
+        land.getRoleFlags().putIfAbsent("ADMIN", defaultFlags(new String[]{
+                "BLOCK_BREAK", "BLOCK_PLACE", "CONTAINER_OPEN", "INTERACT_DOOR", "ATTACK_MONSTER",
+                "ATTACK_ANIMAL", "MANAGE_TRUST", "MANAGE_BANK", "MANAGE_SUBAREAS", "SETSPAWN"
+        }));
+        land.getRoleFlags().putIfAbsent("MEMBER", defaultFlags(new String[]{
+                "BLOCK_BREAK", "BLOCK_PLACE", "CONTAINER_OPEN", "INTERACT_DOOR", "ATTACK_MONSTER"
+        }));
+        land.getRoleFlags().putIfAbsent("VISITOR", defaultFlags(new String[]{
+                "INTERACT_DOOR", "ATTACK_MONSTER"
+        }));
+    }
 
-        Map<String, Boolean> visitorFlags = new ConcurrentHashMap<>();
-        visitorFlags.put("build", false);
-        visitorFlags.put("break", false);
-        visitorFlags.put("interact", false);
-        visitorFlags.put("containers", false);
-        land.getRoleFlags().putIfAbsent("VISITOR", visitorFlags);
+    private Map<String, Boolean> defaultFlags(String[] allowed) {
+        Map<String, Boolean> flags = new ConcurrentHashMap<>();
+        for (String flag : allowed) {
+            flags.put(flag, true);
+        }
+        return flags;
     }
 
     public boolean claimChunk(Player player, Chunk chunk, LandData targetLand) {
@@ -292,15 +302,19 @@ public final class LandsManager {
                         ConfigurationSection rSec = rfSec.getConfigurationSection(role);
                         if (rSec != null) {
                             Map<String, Boolean> map = new ConcurrentHashMap<>();
-                            for (String f : rSec.getKeys(false)) map.put(f, rSec.getBoolean(f));
-                            land.getRoleFlags().put(role, map);
+                            for (String f : rSec.getKeys(false)) {
+                                map.put(f.toUpperCase(Locale.ROOT), rSec.getBoolean(f));
+                            }
+                            land.getRoleFlags().put(role.toUpperCase(Locale.ROOT), map);
                         }
                     }
                 }
 
                 ConfigurationSection nfSec = sec.getConfigurationSection("natural-flags");
                 if (nfSec != null) {
-                    for (String f : nfSec.getKeys(false)) land.getNaturalFlags().put(f, nfSec.getBoolean(f));
+                    for (String f : nfSec.getKeys(false)) {
+                        land.getNaturalFlags().put(f.toUpperCase(Locale.ROOT), nfSec.getBoolean(f));
+                    }
                 }
 
                 if (sec.contains("spawn.world")) {

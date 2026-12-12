@@ -31,8 +31,12 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
 
     public void openMainMenu(Player player) {
         if (player == null) return;
-        Inventory inv = Bukkit.createInventory(null, 27, ConfigManager.color("&6&lBLAZECORE &8» &eLands Menu"));
-        player.openInventory(inv);
+        LandsManager.LandData land = landsManager.getPrimaryLandOf(player.getUniqueId());
+        if (land == null) {
+            player.sendMessage(ConfigManager.color("&cYou do not own a Land yet. Create one with &e/lands create <name>&c."));
+            return;
+        }
+        landsGui.openMainLandMenu(player, land);
     }
 
     @Override
@@ -92,6 +96,36 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
                 landsManager.saveAll();
                 player.sendMessage(ConfigManager.color("&aLands data saved!"));
             }
+            case "menu", "view" -> {
+                LandsManager.LandData land = landsManager.getPrimaryLandOf(player.getUniqueId());
+                if (land == null) {
+                    player.sendMessage(ConfigManager.color("&cCreate a Land first with &e/lands create <name>&c."));
+                    return true;
+                }
+                landsGui.openMainLandMenu(player, land);
+            }
+            case "top" -> landsGui.openTopLandsMenu(player);
+            case "reload" -> {
+                if (!player.hasPermission("blazecore.lands.admin") && !player.hasPermission("blazecore.admin")) {
+                    player.sendMessage(configManager.getMessage("no-permission", "&cNo permission."));
+                    return true;
+                }
+                configManager.loadAll();
+                landsManager.loadAll();
+                player.sendMessage(configManager.getMessage("reload-success", "&aReloaded!"));
+            }
+            case "help" -> {
+                player.sendMessage(ConfigManager.color("&6&lLANDS HELP"));
+                player.sendMessage(ConfigManager.color("&e/lands &7- Open your Land menu"));
+                player.sendMessage(ConfigManager.color("&e/lands create <name> &7- Create a Land"));
+                player.sendMessage(ConfigManager.color("&e/lands claim &7- Claim the chunk you stand in"));
+                player.sendMessage(ConfigManager.color("&e/lands autoclaim &7- Claim chunks as you walk"));
+                player.sendMessage(ConfigManager.color("&e/lands chat &7- Toggle Land chat"));
+                player.sendMessage(ConfigManager.color("&e/lands pos1/pos2 &7- Set selection corners (reserved)"));
+                player.sendMessage(ConfigManager.color("&e/lands top &7- Top Lands leaderboard"));
+                player.sendMessage(ConfigManager.color("&e/lands save &7- Save Land data now"));
+                player.sendMessage(ConfigManager.color("&e/lands reload &7- Reload Land data"));
+            }
             default -> openMainMenu(player);
         }
         return true;
@@ -100,7 +134,7 @@ public final class LandsCommand implements CommandExecutor, TabCompleter {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (args.length == 1) {
-            return List.of("create", "claim", "autoclaim", "chat", "pos1", "pos2", "save");
+            return List.of("menu", "create", "claim", "autoclaim", "chat", "pos1", "pos2", "top", "save", "reload", "help");
         }
         return List.of();
     }

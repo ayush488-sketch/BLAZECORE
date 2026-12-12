@@ -1,27 +1,43 @@
 package com.ayush.blazecore;
 
+import com.ayush.blazecore.afk.AfkZoneCommand;
+import com.ayush.blazecore.afk.AfkZoneManager;
 import com.ayush.blazecore.bounty.BountyCommand;
 import com.ayush.blazecore.bounty.BountyManager;
 import com.ayush.blazecore.coinflip.CoinflipCommand;
 import com.ayush.blazecore.coinflip.CoinflipGui;
 import com.ayush.blazecore.coinflip.CoinflipManager;
+import com.ayush.blazecore.commands.BlazeCoreCommand;
 import com.ayush.blazecore.commands.KillCommand;
 import com.ayush.blazecore.config.ConfigManager;
 import com.ayush.blazecore.data.PlayerDataManager;
+import com.ayush.blazecore.duels.DuelManager;
 import com.ayush.blazecore.enchantments.CustomEnchantmentManager;
+import com.ayush.blazecore.enderchest.EnderChestManager;
 import com.ayush.blazecore.items.ItemStackMergeListener;
+import com.ayush.blazecore.items.SellwandCommandCompleter;
+import com.ayush.blazecore.items.SpecialWeaponsAndSellwand;
 import com.ayush.blazecore.lands.LandsCommand;
 import com.ayush.blazecore.lands.LandsGui;
 import com.ayush.blazecore.lands.LandsListener;
 import com.ayush.blazecore.lands.LandsManager;
 import com.ayush.blazecore.lands.LandsUpkeepTask;
 import com.ayush.blazecore.listeners.CombatShardToolListener;
+import com.ayush.blazecore.listeners.PlayerSessionListener;
 import com.ayush.blazecore.mail.MailManager;
 import com.ayush.blazecore.ores.CustomOreManager;
+import com.ayush.blazecore.placeholder.BlazePlaceholders;
+import com.ayush.blazecore.quests.QuestCommand;
+import com.ayush.blazecore.quests.QuestGui;
+import com.ayush.blazecore.quests.QuestListener;
+import com.ayush.blazecore.quests.QuestManager;
+import com.ayush.blazecore.rewards.RewardsManager;
 import com.ayush.blazecore.shop.ExpiringToolListener;
 import com.ayush.blazecore.shop.ShardShopGui;
-import com.ayush.blazecore.stats.LeaderboardCommand;
+import com.ayush.blazecore.spawners.VirtualSpawnerGui;
 import com.ayush.blazecore.spawners.VirtualSpawnerManager;
+import com.ayush.blazecore.stats.LeaderboardCommand;
+import com.ayush.blazecore.stats.StatsModule;
 import net.milkbowl.vault.economy.Economy;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -38,6 +54,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private LandsUpkeepTask landsUpkeepTask;
     private VirtualSpawnerManager virtualSpawnerManager;
     private CustomOreManager customOreManager;
+    private EnderChestManager enderChestManager;
     private Economy economy;
 
     @Override
@@ -48,44 +65,96 @@ public final class BlazeCorePlugin extends JavaPlugin {
         this.configManager = new ConfigManager(this);
         this.playerDataManager = new PlayerDataManager(this);
 
+        registerAdminCommand();
+        registerBountyModule();
+        registerLeaderboardModule();
+        registerOreModule();
+        registerCoinflipModule();
+        registerKillModule();
+        registerEnchantmentModule();
+        registerMailModule();
+        registerEnderChestModule();
+        registerShopAndSpawnerModule();
+        registerAfkModule();
+        registerQuestModule();
+        registerRewardsModule();
+        registerStatsModule();
+        registerDuelModule();
+        registerSpecialToolsModule();
+        registerSessionModule();
+        registerLandsModule();
+        registerPlaceholders();
+        startAutoSaveTask();
+    }
+
+    private void registerAdminCommand() {
+        BlazeCoreCommand adminCommand = new BlazeCoreCommand(this, configManager, this::reloadAll);
+        registerCommand("blazecore", adminCommand, adminCommand);
+    }
+
+    private void registerBountyModule() {
         BountyManager bountyManager = new BountyManager(this, configManager, playerDataManager);
         BountyCommand bountyCommand = new BountyCommand(this, configManager, bountyManager);
         getServer().getPluginManager().registerEvents(bountyCommand, this);
         registerCommand("bounty", bountyCommand, bountyCommand);
+    }
 
+    private void registerLeaderboardModule() {
         LeaderboardCommand leaderboardCommand = new LeaderboardCommand(this, configManager, playerDataManager);
         getServer().getPluginManager().registerEvents(leaderboardCommand, this);
         registerCommand("bal", leaderboardCommand, null);
         registerCommand("baltop", leaderboardCommand, null);
         registerCommand("shardstop", leaderboardCommand, null);
         registerCommand("bounties", leaderboardCommand, leaderboardCommand);
+    }
 
+    private void registerOreModule() {
         this.customOreManager = new CustomOreManager(this, configManager);
         getServer().getPluginManager().registerEvents(customOreManager, this);
+    }
 
+    private void registerCoinflipModule() {
         CoinflipManager coinflipManager = new CoinflipManager(this, configManager);
         CoinflipGui coinflipGui = new CoinflipGui(this, coinflipManager);
         CoinflipCommand coinflipCommand = new CoinflipCommand(this, configManager, coinflipManager, coinflipGui);
         getServer().getPluginManager().registerEvents(coinflipGui, this);
         registerCommand("coinflip", coinflipCommand, coinflipCommand);
+    }
 
+    private void registerKillModule() {
         KillCommand killCommand = new KillCommand(this, configManager);
         getServer().getPluginManager().registerEvents(killCommand, this);
         registerCommand("kill", killCommand, null);
+    }
 
+    private void registerEnchantmentModule() {
         CustomEnchantmentManager customEnchantmentManager = new CustomEnchantmentManager(this, configManager);
         getServer().getPluginManager().registerEvents(customEnchantmentManager, this);
         registerCommand("customenchantment", customEnchantmentManager, customEnchantmentManager);
         getServer().getPluginManager().registerEvents(new ItemStackMergeListener(this), this);
+    }
 
+    private void registerMailModule() {
         MailManager mailManager = new MailManager(this, configManager);
         getServer().getPluginManager().registerEvents(mailManager, this);
         registerCommand("mail", mailManager, mailManager);
         registerCommand("mails", mailManager, null);
+    }
 
+    private void registerEnderChestModule() {
+        if (!getConfig().getBoolean("enderchest.enabled", true)) {
+            return;
+        }
+        this.enderChestManager = new EnderChestManager(this);
+        getServer().getPluginManager().registerEvents(enderChestManager, this);
+    }
+
+    private void registerShopAndSpawnerModule() {
         this.virtualSpawnerManager = new VirtualSpawnerManager(this, configManager);
         ShardShopGui shardShopGui = new ShardShopGui(this, configManager, playerDataManager, virtualSpawnerManager);
+        VirtualSpawnerGui spawnerGui = new VirtualSpawnerGui(this, playerDataManager, virtualSpawnerManager);
         getServer().getPluginManager().registerEvents(shardShopGui, this);
+        getServer().getPluginManager().registerEvents(spawnerGui, this);
         getServer().getPluginManager().registerEvents(new ExpiringToolListener(this), this);
         getServer().getPluginManager().registerEvents(new CombatShardToolListener(this), this);
         registerCommand("shardshop", (sender, command, label, args) -> {
@@ -96,15 +165,111 @@ public final class BlazeCorePlugin extends JavaPlugin {
             shardShopGui.openShop(player);
             return true;
         }, null);
+    }
 
+    private void registerAfkModule() {
+        if (!getConfig().getBoolean("afk-zones.enabled", true)) {
+            return;
+        }
+        AfkZoneManager afkZoneManager = new AfkZoneManager(this, configManager, playerDataManager);
+        AfkZoneCommand afkZoneCommand = new AfkZoneCommand(this, configManager, afkZoneManager);
+        getServer().getPluginManager().registerEvents(afkZoneManager, this);
+        registerCommand("afkzone", afkZoneCommand, afkZoneCommand);
+    }
+
+    private void registerQuestModule() {
+        if (!getConfig().getBoolean("quests.enabled", true)) {
+            return;
+        }
+        QuestManager questManager = new QuestManager(this, configManager, playerDataManager);
+        QuestGui questGui = new QuestGui(this, questManager, playerDataManager);
+        QuestCommand questCommand = new QuestCommand(this, configManager, questGui);
+        getServer().getPluginManager().registerEvents(questGui, this);
+        getServer().getPluginManager().registerEvents(new QuestListener(questManager), this);
+        registerCommand("quests", questCommand, questCommand);
+    }
+
+    private void registerRewardsModule() {
+        RewardsManager rewardsManager = new RewardsManager(this, configManager, playerDataManager);
+        getServer().getPluginManager().registerEvents(rewardsManager, this);
+        registerCommand("daily", rewardsManager.dailyCommand(), null);
+        registerCommand("dailyrewards", rewardsManager.dailyRewardsCommand(), null);
+        registerCommand("playtimerewards", rewardsManager.playtimeRewardsCommand(), null);
+    }
+
+    private void registerStatsModule() {
+        StatsModule statsModule = new StatsModule(this, configManager, playerDataManager, virtualSpawnerManager);
+        getServer().getPluginManager().registerEvents(statsModule, this);
+        registerCommand("stats", statsModule.statsCommand(), null);
+        registerCommand("level", statsModule.levelCommand(), null);
+        registerCommand("playtime", statsModule.playtimeCommand(), null);
+        registerCommand("killstreak", statsModule.killstreakCommand(), null);
+        registerCommand("settings", statsModule.settingsCommand(), null);
+        registerCommand("store", statsModule.infoCommand("store"), null);
+        registerCommand("youtube", statsModule.infoCommand("youtube"), null);
+        registerCommand("media", statsModule.infoCommand("media"), null);
+        registerCommand("medel", statsModule.medelCommand(), null);
+        registerCommand("announcement", statsModule.announcementCommand(), null);
+    }
+
+    private void registerDuelModule() {
+        if (!getConfig().getBoolean("duels.enabled", true)) {
+            return;
+        }
+        DuelManager duelManager = new DuelManager(this, configManager);
+        getServer().getPluginManager().registerEvents(duelManager, this);
+        registerCommand("duel", duelManager, null);
+    }
+
+    private void registerSpecialToolsModule() {
+        SpecialWeaponsAndSellwand specialTools = new SpecialWeaponsAndSellwand(this, configManager);
+        getServer().getPluginManager().registerEvents(specialTools, this);
+        registerCommand("specialweapons", specialTools.specialWeaponsCommand(), new SellwandCommandCompleter(false));
+        registerCommand("sellwand", specialTools.sellwandCommand(), new SellwandCommandCompleter(true));
+    }
+
+    private void registerSessionModule() {
+        getServer().getPluginManager().registerEvents(new PlayerSessionListener(this), this);
+    }
+
+    private void registerLandsModule() {
+        if (!getConfig().getBoolean("lands.enabled", true)) {
+            return;
+        }
         this.landsManager = new LandsManager(this, configManager);
         this.landsGui = new LandsGui(this, configManager, landsManager, playerDataManager);
         this.landsCommand = new LandsCommand(this, configManager, landsManager, landsGui);
         this.landsUpkeepTask = new LandsUpkeepTask(this, configManager, landsManager);
 
+        getServer().getPluginManager().registerEvents(landsGui, this);
         getServer().getPluginManager().registerEvents(new LandsListener(this, configManager, landsManager), this);
 
         registerCommand("lands", landsCommand, landsCommand);
+    }
+
+    private void registerPlaceholders() {
+        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") == null) {
+            return;
+        }
+        try {
+            new BlazePlaceholders(this, playerDataManager).register();
+        } catch (Throwable throwable) {
+            getLogger().warning("Could not register PlaceholderAPI placeholders: " + throwable.getMessage());
+        }
+    }
+
+    private void startAutoSaveTask() {
+        long seconds = Math.max(60L, getConfig().getLong("general.auto-save-interval-seconds", 300L));
+        long ticks = seconds * 20L;
+        getServer().getScheduler().runTaskTimer(this, this::saveAllData, ticks, ticks);
+    }
+
+    private void reloadAll() {
+        configManager.loadAll();
+        reloadConfig();
+        if (virtualSpawnerManager != null) {
+            virtualSpawnerManager.reloadTypes();
+        }
     }
 
     private void registerCommand(String name, org.bukkit.command.CommandExecutor executor,
@@ -140,6 +305,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
         }
         if (customOreManager != null) {
             customOreManager.saveGenerationData();
+        }
+        if (enderChestManager != null) {
+            enderChestManager.saveAll();
         }
     }
 

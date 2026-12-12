@@ -316,9 +316,18 @@ public final class CustomOreManager implements Listener {
                 default -> throw new IllegalStateException("Unknown gear recipe: " + gear.slot());
             }
             recipe.setIngredient('I', new RecipeChoice.ExactChoice(ingot));
-            recipe.setIngredient('S', Material.STICK);
+            if (shapeUsesStick(gear.slot())) {
+                recipe.setIngredient('S', Material.STICK);
+            }
             addRecipe(recipe);
         }
+    }
+
+    private boolean shapeUsesStick(String slot) {
+        return switch (slot) {
+            case "sword", "pickaxe", "axe", "shovel", "hoe" -> true;
+            default -> false;
+        };
     }
 
     private List<Gear> gearTypes() {
