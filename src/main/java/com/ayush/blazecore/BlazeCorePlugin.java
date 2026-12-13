@@ -1,6 +1,7 @@
 package com.ayush.blazecore;
 
 import com.ayush.blazecore.afk.AfkZoneCommand;
+import com.ayush.blazecore.antixray.AntiXrayManager;
 import com.ayush.blazecore.afk.AfkZoneManager;
 import com.ayush.blazecore.bounty.BountyCommand;
 import com.ayush.blazecore.bounty.BountyManager;
@@ -75,6 +76,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private WarpsManager warpsManager;
     private MaintenanceManager maintenanceManager;
     private NicknameManager nicknameManager;
+    private com.ayush.blazecore.antialt.SuspicionManager suspicionManager;
     private boolean saveQueued = false;
 
     @Override
@@ -84,6 +86,13 @@ public final class BlazeCorePlugin extends JavaPlugin {
 
         this.configManager = new ConfigManager(this);
         this.playerDataManager = new PlayerDataManager(this);
+
+        // Retry the economy hook once the other plugins have enabled.
+        for (long delay : new long[]{20L, 100L, 300L}) {
+            getServer().getScheduler().runTaskLater(this, this::setupEconomy, delay);
+        }
+
+        new AntiXrayManager(this).apply();
 
         registerAdminCommand();
         registerBountyModule();
@@ -101,6 +110,7 @@ public final class BlazeCorePlugin extends JavaPlugin {
         registerStatsModule();
         registerDuelModule();
         registerSpecialToolsModule();
+        registerAntiAltModule();
         registerSessionModule();
         registerWarpsModule();
         registerMaintenanceModule();
@@ -248,8 +258,21 @@ public final class BlazeCorePlugin extends JavaPlugin {
     private void registerSpecialToolsModule() {
         SpecialWeaponsAndSellwand specialTools = new SpecialWeaponsAndSellwand(this, configManager);
         getServer().getPluginManager().registerEvents(specialTools, this);
+        getServer().getPluginManager().registerEvents(new com.ayush.blazecore.items.PrimalSpear(this), this);
         registerCommand("specialweapons", specialTools.specialWeaponsCommand(), new SellwandCommandCompleter(false));
         registerCommand("sellwand", specialTools.sellwandCommand(), new SellwandCommandCompleter(true));
+    }
+
+    private void registerAntiAltModule() {
+        com.ayush.blazecore.antialt.SuspicionManager suspicionManager =
+                new com.ayush.blazecore.antialt.SuspicionManager(this);
+        this.suspicionManager = suspicionManager;
+        com.ayush.blazecore.antialt.SusCommand susCommand =
+                new com.ayush.blazecore.antialt.SusCommand(this, suspicionManager);
+        getServer().getPluginManager().registerEvents(susCommand, this);
+        getServer().getPluginManager().registerEvents(
+                new com.ayush.blazecore.antialt.AltWatchListener(this, suspicionManager), this);
+        registerCommand("sus", susCommand, null);
     }
 
     private void registerSessionModule() {
@@ -476,6 +499,9 @@ public final class BlazeCorePlugin extends JavaPlugin {
         if (enderChestManager != null) {
             enderChestManager.saveAll();
         }
+        if (suspicionManager != null) {
+            suspicionManager.save();
+        }
     }
 
     private void setupEconomy() {
@@ -489,6 +515,11 @@ public final class BlazeCorePlugin extends JavaPlugin {
     }
 
     public Economy getEconomy() {
+        // Essentials or another economy plugin may enable after this plugin,
+        // so look the service up again until it is found.
+        if (economy == null) {
+            setupEconomy();
+        }
         return economy;
     }
 

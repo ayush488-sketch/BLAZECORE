@@ -36,10 +36,12 @@ public final class SpecialWeaponsAndSellwand implements Listener {
     private final NamespacedKey wandLevelKey;
     private final NamespacedKey wandUsesKey;
     private final NamespacedKey wandUniqueKey;
+    private final PrimalSpear primalSpear;
 
     public SpecialWeaponsAndSellwand(BlazeCorePlugin plugin, ConfigManager configManager) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.primalSpear = new PrimalSpear(plugin);
         this.wandLevelKey = new NamespacedKey(plugin, "sellwand_level");
         this.wandUsesKey = new NamespacedKey(plugin, "sellwand_uses");
         this.wandUniqueKey = new NamespacedKey(plugin, "sellwand_uid");
@@ -47,6 +49,9 @@ public final class SpecialWeaponsAndSellwand implements Listener {
 
     public ItemStack createSpecialItem(String type, int amount) {
         String upper = type == null ? "BLAZE_BLADE" : type.toUpperCase(Locale.ROOT);
+        if ("PRIMAL_SPEAR".equals(upper)) {
+            return primalSpear.create();
+        }
         Material mat = switch (upper) {
             case "BLAZE_AXE" -> Material.NETHERITE_AXE;
             case "BLAZE_HELMET" -> Material.NETHERITE_HELMET;

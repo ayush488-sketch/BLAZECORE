@@ -461,6 +461,18 @@
           "display_handheld": true
         }
       }
+    ],
+    "minecraft:netherite_spear": [
+      {
+        "type": "definition",
+        "model": "blazecore:primal_spear",
+        "bedrock_identifier": "blazecore:primal_spear",
+        "bedrock_options": {
+          "icon": "blazecore:primal_spear",
+          "creative_category": "items",
+          "display_handheld": true
+        }
+      }
     ]
   }
 }

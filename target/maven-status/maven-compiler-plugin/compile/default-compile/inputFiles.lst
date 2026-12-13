@@ -1,6 +1,10 @@
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/BlazeCorePlugin.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/afk/AfkZoneCommand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/afk/AfkZoneManager.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/antialt/AltWatchListener.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/antialt/SusCommand.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/antialt/SuspicionManager.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/antixray/AntiXrayManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/bounty/BountyCommand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/bounty/BountyManager.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/chat/ChatColors.java
@@ -25,6 +29,7 @@
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/guide/GuideCommand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/CustomItemVisuals.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/ItemStackMergeListener.java
+/workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/PrimalSpear.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/SellwandCommandCompleter.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/items/SpecialWeaponsAndSellwand.java
 /workspace/chats/66597431a846e6ed1ccf622c/BLAZECORE/src/main/java/com/ayush/blazecore/lands/LandsBankRentSellGui.java

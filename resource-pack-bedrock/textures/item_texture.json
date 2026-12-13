@@ -136,6 +136,9 @@
     },
     "blazecore:platinum_hoe": {
       "textures": "textures/items/platinum_hoe"
+    },
+    "blazecore:primal_spear": {
+      "textures": "textures/items/primal_spear"
     }
   }
 }

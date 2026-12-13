@@ -64,6 +64,8 @@ public final class QuestManager {
     private final PlayerDataManager dataManager;
     private final List<QuestEntry> allQuests = new ArrayList<>();
     private final Map<String, QuestEntry> questById = new HashMap<>();
+    /** Quest lookup by "TYPE|TARGET" so an event never scans all 1000+ quests. */
+    private final Map<String, List<QuestEntry>> questIndex = new HashMap<>();
 
     public QuestManager(BlazeCorePlugin plugin, ConfigManager configManager, PlayerDataManager dataManager) {
         this.plugin = plugin;
@@ -127,6 +129,8 @@ public final class QuestManager {
             QuestEntry entry = new QuestEntry(id, title, rarity, type, target, amount, money, shards, firstEgg);
             allQuests.add(entry);
             questById.put(id, entry);
+            questIndex.computeIfAbsent(type.name() + "|" + target.toUpperCase(Locale.ROOT),
+                    key -> new ArrayList<>()).add(entry);
         }
     }
 
@@ -136,13 +140,17 @@ public final class QuestManager {
         }
         UUID uuid = player.getUniqueId();
 
-        for (QuestEntry quest : allQuests) {
-            if (quest.type() != type) {
-                continue;
-            }
-            if (!"ANY_PLAYER".equalsIgnoreCase(quest.targetKey()) && !quest.targetKey().equalsIgnoreCase(targetKey)) {
-                continue;
-            }
+        List<QuestEntry> candidates = new ArrayList<>();
+        List<QuestEntry> exact = questIndex.get(type.name() + "|" + targetKey.toUpperCase(Locale.ROOT));
+        if (exact != null) {
+            candidates.addAll(exact);
+        }
+        List<QuestEntry> anyTarget = questIndex.get(type.name() + "|ANY_PLAYER");
+        if (anyTarget != null) {
+            candidates.addAll(anyTarget);
+        }
+
+        for (QuestEntry quest : candidates) {
             if (dataManager.hasCompletedQuest(uuid, quest.id())) {
                 continue;
             }

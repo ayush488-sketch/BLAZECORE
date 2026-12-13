@@ -85,7 +85,8 @@ public final class DuelManager implements CommandExecutor, Listener {
 
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null || !target.isOnline() || target.equals(player)) {
-            player.sendMessage(configManager.getMessage("player-not-found", "&cPlayer not found or offline."));
+            player.sendMessage(configManager.getMessage("player-not-found", "&cPlayer not found or offline.")
+                    .replace("%player%", args[0]));
             return true;
         }
         if (isInsideSpawnProtection(player) || isInsideSpawnProtection(target)) {

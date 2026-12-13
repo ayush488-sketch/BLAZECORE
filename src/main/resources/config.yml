@@ -333,4 +333,85 @@ lands:
     enabled: true
     declaration-cost: 10000.0
     capture-flag-seconds: 120
+
+# ------------------------------------------------------------------------------
+# ANTI XRAY
+# Paper hides real ores below the surface and sends fake ores, so an xray
+# client sees only fake blocks from -64 to 320 in every world.
+# Needs a server restart after the first start.
+# ------------------------------------------------------------------------------
+# Anti-alt: watches same-IP accounts, new accounts and repeated kills.
+# Staff see the results in /sus.
+anti-alt:
+  enabled: true
+  min-account-age-days: 3
+  max-accounts-per-ip: 2
+  log-new-accounts: true
+
+anti-xray:
+  enabled: true
+  engine-mode: 2
+  # Only hide blocks below y=64 (where ores are). Higher values cost CPU
+  # without a gain. update-radius 1 is the cheapest good value.
+  max-block-height: 64
+  update-radius: 1
+  lava-obscures: false
+  keep-paper-settings: false
+  hidden-blocks:
+    - copper_ore
+    - deepslate_copper_ore
+    - raw_copper_block
+    - coal_ore
+    - deepslate_coal_ore
+    - iron_ore
+    - deepslate_iron_ore
+    - gold_ore
+    - deepslate_gold_ore
+    - redstone_ore
+    - deepslate_redstone_ore
+    - lapis_ore
+    - deepslate_lapis_ore
+    - diamond_ore
+    - deepslate_diamond_ore
+    - emerald_ore
+    - deepslate_emerald_ore
+    - nether_gold_ore
+    - nether_quartz_ore
+    - ancient_debris
+    - raw_iron_block
+    - raw_gold_block
+    - chest
+    - spawner
+    - amethyst_cluster
+    - budding_amethyst
+    - diamond_block
+    - gold_block
+    - iron_block
+    - emerald_block
+    - lapis_block
+    - redstone_block
+  replacement-blocks:
+    - stone
+    - deepslate
+    - granite
+    - diorite
+    - andesite
+    - dirt
+    - gravel
+    - cobblestone
+    - coal_ore
+    - iron_ore
+    - gold_ore
+    - diamond_ore
+    - redstone_ore
+    - lapis_ore
+    - emerald_ore
+    - oak_planks
+    - spruce_planks
+    - birch_planks
+    - stone_bricks
+    - netherrack
+    - basalt
+    - blackstone
+    - end_stone
     

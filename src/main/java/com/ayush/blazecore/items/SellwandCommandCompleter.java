@@ -35,7 +35,7 @@ public final class SellwandCommandCompleter implements TabCompleter {
             if (isSellwand) {
                 return List.of("1", "2");
             }
-            return List.of("BLAZE_BLADE", "BLAZE_AXE", "BLAZE_HELMET", "BLAZE_CHESTPLATE", "BLAZE_LEGGINGS", "BLAZE_BOOTS");
+            return List.of("PRIMAL_SPEAR", "BLAZE_BLADE", "BLAZE_AXE", "BLAZE_HELMET", "BLAZE_CHESTPLATE", "BLAZE_LEGGINGS", "BLAZE_BOOTS");
         }
         if (args.length == 4 && "give".equalsIgnoreCase(args[0])) {
             return List.of("1", "5", "10");

@@ -152,6 +152,11 @@ commands:
     usage: /duel <player|accept|deny|bet>
     permission: blazecore.duel
 
+  sus:
+    description: Open the suspicious players menu (staff only)
+    usage: /sus [stop]
+    permission: blazecore.sus
+
   specialweapons:
     description: Give custom special weapons and armor
     usage: /specialweapons give <player> <type> <amount>
@@ -338,6 +343,8 @@ permissions:
   blazecore.duel:
     default: true
   blazecore.specialweapons:
+    default: op
+  blazecore.sus:
     default: op
   blazecore.sellwand:
     default: op
