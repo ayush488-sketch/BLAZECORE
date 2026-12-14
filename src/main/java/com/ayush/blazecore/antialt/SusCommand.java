@@ -238,7 +238,7 @@ public class SusCommand implements CommandExecutor, Listener {
                 if (target.getName() != null) {
                     Bukkit.getBanList(BanList.Type.NAME).addBan(target.getName(),
                             "Suspicious activity (anti-alt)", new Date(System.currentTimeMillis() + 7L * 86_400_000L),
-                            "BLAZELIFESTEAL");
+                            "BLAZECORE");
                     Player online = target.getPlayer();
                     if (online != null) {
                         online.kick(net.kyori.adventure.text.Component.text("Banned: suspicious activity"));
