@@ -344,7 +344,11 @@ lands:
 # Staff see the results in /sus.
 anti-alt:
   enabled: true
+  # The check runs on every join, so waiting and logging in again
+  # does not hide an alt. An account that is old enough or has
+  # played long enough is never flagged.
   min-account-age-days: 3
+  min-main-playtime-minutes: 60
   max-accounts-per-ip: 2
   log-new-accounts: true
 
